@@ -353,6 +353,20 @@ header('Content-Type: text/html; charset=iso-8859-1');
     <div class="cols">
       <div class="col">
     <fieldset>
+      <legend>Photos</legend>
+      <label>Dossier des photos (chemin sur le serveur)
+        <input name="albums_dir" maxlength="400" autocomplete="off" placeholder="ex : /volume1/Photo/ALBUMS">
+      </label>
+      <p class="hint" id="albums-dir-hint">
+        viewAlbum lit les photos dans son dossier <code>albums/</code>. Si elles sont
+        ailleurs (autre dossier partag&eacute;, autre disque), indiquez ici leur chemin
+        sur le serveur : viewAlbum cr&eacute;e alors <code>albums</code> comme un lien
+        vers ce dossier. Laissez vide si vos photos sont directement dans
+        <code>viewAlbum/albums/</code>.
+      </p>
+    </fieldset>
+
+    <fieldset>
       <legend>S&eacute;curit&eacute;</legend>
       <label>Mot de passe super-admin
         <div class="pass-row">

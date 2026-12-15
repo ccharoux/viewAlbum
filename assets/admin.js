@@ -155,6 +155,7 @@ async function loadGlobal() {
     const f = $('#global-form');
     f.elements['super_admin_pass'].value = g.super_admin_pass || '';
     f.elements['mail'].value = g.mail || '';
+    if (f.elements['albums_dir']) f.elements['albums_dir'].value = g.albums_dir || '';
     f.elements['video_ext'].value = (g.video_ext || []).join(' ');
     if (f.elements['upload_max_w']) f.elements['upload_max_w'].value = String(g.upload_max_w ?? 1200);
     f.elements['upload_max_h'].value = String(g.upload_max_h ?? 1000);
@@ -197,6 +198,7 @@ async function saveGlobal(ev) {
   const data = {
     super_admin_pass: f.elements['super_admin_pass'].value,
     mail: f.elements['mail'].value,
+    albums_dir: f.elements['albums_dir'] ? f.elements['albums_dir'].value : '',
     video_ext: f.elements['video_ext'].value.split(/[\s,]+/).filter(Boolean),
     upload_max_h: parseInt(f.elements['upload_max_h'].value, 10) || 1000,
     default_opts: {
@@ -228,8 +230,8 @@ async function saveGlobal(ev) {
     // birthdays retire : age calcule via Genealogie (champ born des personnes).
   };
   try {
-    await api('global_save', { body: { data } });
-    setGlobalStatus('Enregistr\u00e9.', 'ok');
+    const r = await api('global_save', { body: { data } });
+    setGlobalStatus(r && r.albums_msg ? 'Enregistr\u00e9. ' + r.albums_msg : 'Enregistr\u00e9.', 'ok');
   } catch (e) { setGlobalStatus('Erreur: ' + e.message, 'err'); }
 }
 

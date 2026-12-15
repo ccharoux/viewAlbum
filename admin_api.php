@@ -226,7 +226,77 @@ function admin_global() {
         'birthdays'        => $_global['birthdays']        ?? [],
         'upload_max_w'     => (int)($_global['upload_max_w'] ?? 1200),
         'upload_max_h'     => (int)($_global['upload_max_h'] ?? 1000),
+        'albums_dir'       => albums_dir_current(),
     ]);
+}
+
+// ---------------------------------------------------------------------------
+// Dossier des photos : viewAlbum lit toujours BASE_DIR/albums. Pour des photos
+// rangees ailleurs (autre dossier partage, autre disque), albums est un lien
+// symbolique vers leur dossier. Le lien fait foi : rien n'est stocke en config.
+// ---------------------------------------------------------------------------
+
+// Cible du lien albums, ou '' si albums est un vrai dossier (ou absent).
+function albums_dir_current() {
+    global $BASE_DIR;
+    $link = "$BASE_DIR/albums";
+    return is_link($link) ? (string)@readlink($link) : '';
+}
+
+// Fait pointer albums vers $target. Renvoie un message pour l'admin, ou ''
+// si rien n'a change. Appelle api_error() en cas de probleme.
+function albums_dir_set($target) {
+    global $BASE_DIR;
+    $target = trim(str_replace('\\', '/', (string)$target));
+    // read_json_body() a tout converti en Latin-1 ; les noms de fichiers du
+    // serveur sont en UTF-8 (ex : un dossier avec accents).
+    if (function_exists('mb_check_encoding') && !mb_check_encoding($target, 'UTF-8')) {
+        $target = mb_convert_encoding($target, 'UTF-8', 'ISO-8859-1');
+    }
+    if (strlen($target) > 1) $target = rtrim($target, '/');
+    // Vide ou identique : on ne touche a rien (jamais de suppression du lien
+    // existant par un simple champ vide).
+    if ($target === '' || $target === albums_dir_current()) return '';
+
+    if (!preg_match('#^(/|[A-Za-z]:/)#', $target)) {
+        api_error("Dossier des photos : indiquez un chemin complet sur le serveur, "
+                . "par exemple /volume1/Photo/ALBUMS.");
+    }
+    if (!@is_dir($target) || !@is_readable($target)) {
+        api_error("Dossier des photos introuvable ou illisible par le serveur web : $target. "
+                . "V\u{e9}rifiez le chemin (vu depuis le serveur, pas depuis Windows), "
+                . "les droits du dossier, et que le r\u{e9}glage open_basedir de PHP l'autorise.");
+    }
+    $base = @realpath($BASE_DIR);
+    $real = @realpath($target);
+    if ($base && $real && ($real === $base || strpos($real . '/', $base . '/') === 0)) {
+        api_error("Dossier des photos : il doit \u{ea}tre en dehors du dossier de viewAlbum.");
+    }
+    if (!function_exists('symlink')) {
+        api_error("Ce serveur PHP ne permet pas de cr\u{e9}er des liens (fonction symlink d\u{e9}sactiv\u{e9}e).");
+    }
+
+    $link = "$BASE_DIR/albums";
+    $old  = is_link($link) ? (string)@readlink($link) : null;
+    if ($old === null && file_exists($link)) {
+        // Vrai dossier : on ne le remplace que s'il est vide.
+        $entries = is_dir($link) ? array_diff((array)@scandir($link), ['.', '..']) : ['?'];
+        if ($entries || !@rmdir($link)) {
+            api_error("Le dossier albums/ de viewAlbum existe d\u{e9}j\u{e0} et contient des fichiers : "
+                    . "d\u{e9}placez-les dans $target (ou videz-le), puis recommencez.");
+        }
+    }
+    if ($old !== null && !@unlink($link)) {
+        api_error("Impossible de remplacer le lien albums : le dossier de viewAlbum "
+                . "doit \u{ea}tre accessible en \u{e9}criture par le serveur web.");
+    }
+    if (!@symlink($target, $link)) {
+        if ($old !== null) @symlink($old, $link);  // on remet l'ancien lien
+        api_error("Impossible de cr\u{e9}er le lien albums vers $target "
+                . "(droits d'\u{e9}criture du dossier de viewAlbum, ou liens interdits sur ce serveur).");
+    }
+    return "Les photos sont maintenant lues dans $target. "
+         . "Pensez \u{e0} relancer l'indexation (onglet Base de donn\u{e9}es).";
 }
 
 function admin_global_save() {
@@ -268,10 +338,12 @@ function admin_global_save() {
         'upload_max_w'     => clamp_int($g['upload_max_w'] ?? 1200, 100, 8000),
         'upload_max_h'     => clamp_int($g['upload_max_h'] ?? 1000, 100, 8000),
     ];
+    // Dossier des photos d'abord : en cas d'erreur, rien n'est enregistre.
+    $albumsMsg = array_key_exists('albums_dir', $g) ? albums_dir_set($g['albums_dir']) : '';
     if (!write_php_config("$BASE_DIR/config/global.php", $newGlobal)) {
         api_error('cannot write global.php', 500);
     }
-    api_send(['ok' => true]);
+    api_send(['ok' => true, 'albums_msg' => $albumsMsg]);
 }
 
 // Pre-set the admin-unlocked flag for a target group so the next request

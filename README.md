@@ -16,19 +16,26 @@ Chaque branche de la famille a son mot de passe et ne voit que ses albums.
 2. Le dossier `viewAlbum/` doit être accessible en écriture par le serveur web :
    viewAlbum y crée lui-même `config/` (réglages et mots de passe)
    et `cache/` (miniatures et index).
-3. Créez le dossier `viewAlbum/albums/` et rangez-y vos photos
-   (voir « Ranger les photos » ci-dessous).
+3. Rangez vos photos (voir « Ranger les photos » ci-dessous), au choix :
+   - directement dans un dossier `viewAlbum/albums/` ;
+   - ou ailleurs sur le serveur (autre dossier partagé, autre disque) : vous
+     indiquerez leur chemin à l'étape suivante.
 4. Ouvrez `viewAlbum/admin.php` dans votre navigateur. Au premier lancement,
    viewAlbum crée sa configuration et vous demande de choisir le mot de passe
    **super-admin**. Faites-le aussitôt l'installation terminée : tant qu'il
    n'est pas choisi, la première personne qui ouvre `admin.php` peut le faire.
+   Si vos photos ne sont pas dans `viewAlbum/albums/`, ouvrez l'onglet
+   **Général** et indiquez leur chemin sur le serveur dans **Dossier des photos**
+   (par exemple `/volume1/Photo/ALBUMS` sur un NAS Synology). viewAlbum crée
+   alors `albums` comme un lien vers ce dossier.
 5. Déclarez ensuite la famille et créez les groupes dans `admin.php`
    (voir « Déclarer la famille » ci-dessous).
 
 ## Ranger les photos
 
-Toutes les photos se trouvent dans le dossier `albums/` de viewAlbum
-(ce peut être un lien vers un autre disque).
+Les photos se trouvent dans le dossier `albums/` de viewAlbum, ou dans le
+dossier indiqué dans **Général → Dossier des photos**. Les exemples ci-dessous
+partent de ce dossier.
 
 ### Un dossier par personne
 
