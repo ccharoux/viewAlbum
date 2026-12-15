@@ -1,0 +1,720 @@
+/* viewAlbum admin - minimal dark UI */
+
+* { box-sizing: border-box; }
+:root {
+  --bg: #1a1a1d;
+  --bg2: #232328;
+  --bg3: #2c2c33;
+  --fg: #e8e8e8;
+  --fg2: #a0a0a8;
+  --accent: #4a9eff;
+  --danger: #e85a5a;
+  --ok: #5ac46a;
+  --border: #383840;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 14px;
+}
+
+/* ----- login ----- */
+.login-page { display: grid; place-items: center; min-height: 100vh; }
+.login-box {
+  background: var(--bg2);
+  padding: 32px;
+  border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.4);
+  display: flex; flex-direction: column; gap: 12px;
+  min-width: 320px;
+}
+.login-box h1 { margin: 0 0 8px; font-size: 18px; font-weight: 500; }
+.login-box input { padding: 10px 12px; }
+.login-box button { padding: 10px; }
+.login-box .err { color: var(--danger); margin: 0; font-size: 13px; }
+
+/* ----- topbar ----- */
+.topbar {
+  display: flex; align-items: center; gap: 24px;
+  padding: 10px 20px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+.topbar h1 { margin: 0; font-size: 16px; font-weight: 500; }
+.topbar .topbar-end { margin-left: auto; }
+.topbar .topbar-end a {
+  margin-left: 16px;
+  color: var(--fg2);
+  text-decoration: none;
+}
+.topbar .topbar-end a:hover { color: var(--fg); }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; }
+.tabs .tab {
+  background: transparent;
+  color: var(--fg2);
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: inherit;
+}
+.tabs .tab:hover { color: var(--fg); }
+.tabs .tab.active { color: var(--fg); border-bottom-color: var(--accent); }
+
+/* General form */
+.layout-general {
+  padding: 24px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.general-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+.general-form .cols {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+  align-items: stretch;
+  width: 100%;
+}
+/* 2 cols (wider, anniversaires fits next to general) */
+@media (min-width: 850px) {
+  .general-form .cols { grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); }
+}
+/* 3 cols (anniversaires gets its own) */
+@media (min-width: 1300px) {
+  .general-form .cols { grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.2fr) minmax(280px, 1fr); }
+}
+.general-form .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* In the general form, make inputs fill their label so columns look proper */
+.general-form fieldset { padding: 14px 18px; }
+.general-form fieldset > label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.general-form fieldset > label:last-child { margin-bottom: 0; }
+.general-form fieldset > label > input:not([type="checkbox"]):not([type="color"]),
+.general-form fieldset > label > select,
+.general-form fieldset > label > textarea,
+.general-form fieldset > input:not([type="checkbox"]):not([type="color"]),
+.general-form fieldset > select,
+.general-form fieldset > textarea { width: 100%; }
+.general-form fieldset .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.general-form fieldset .opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 16px;
+}
+.general-form textarea[name="birthdays"] { min-height: 240px; }
+/* Stretch a fieldset to fill its column height (Anniversaires uses this) */
+.general-form fieldset.grow {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.general-form fieldset.grow > textarea {
+  flex: 1;
+}
+
+.pass-row { display: flex; gap: 0; }
+.pass-row input {
+  flex: 1;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.pass-row .pass-toggle {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-left: none;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  color: var(--fg2);
+  padding: 0 14px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.pass-row .pass-toggle:hover { color: var(--fg); }
+
+.general-form #icon-preview {
+  width: 16px; height: 16px;
+  vertical-align: middle;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* Native color picker: keep the swatch visible */
+form input[type="color"] {
+  width: 80px;
+  height: 36px;
+  padding: 2px;
+  cursor: pointer;
+  background: var(--bg2);
+}
+
+/* Skin theme color swatches */
+.skin-swatches { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.skin-swatch {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  transition: transform .1s;
+}
+.skin-swatch:hover { transform: scale(1.15); }
+.skin-swatch.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(74,158,255,.4);
+}
+.general-form .hint { color: var(--fg3); font-size: 12px; margin: 4px 0 0; }
+.general-form textarea {
+  width: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
+  resize: vertical;
+}
+#global-status { color: var(--fg2); font-size: 12px; }
+#global-status.ok { color: var(--ok); }
+#global-status.err { color: var(--danger); }
+
+/* HTML 'hidden' attribute is overridden by display:grid/flex; force back */
+[hidden] { display: none !important; }
+
+/* ----- layout ----- */
+.layout { display: grid; grid-template-columns: 280px 1fr; height: calc(100vh - 47px); }
+
+.sidebar {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;   /* allow children to shrink for overflow */
+}
+.sidebar-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+.sidebar-search {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+.sidebar-search input {
+  width: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-family: inherit;
+}
+.sidebar-search input:focus { outline: none; border-color: var(--accent); }
+.sidebar ul {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+}
+.sidebar-head h2 { margin: 0; font-size: 14px; font-weight: 500; color: var(--fg2); text-transform: uppercase; letter-spacing: .5px; }
+.sidebar ul { list-style: none; padding: 0; margin: 0; }
+.sidebar li.hide { display: none; }
+.sidebar li {
+  padding: 8px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.sidebar li:hover { background: var(--bg3); }
+.sidebar li.active { background: var(--bg3); border-left: 3px solid var(--accent); padding-left: 13px; }
+.sidebar li small { color: var(--fg2); font-size: 11px; }
+
+.content { padding: 24px; overflow-y: auto; }
+.empty { color: var(--fg2); padding: 40px; text-align: center; }
+
+/* ----- form ----- */
+/* Group-edit form keeps a comfortable max-width; the general form fills */
+#group-form { max-width: 800px; }
+form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--fg2); }
+form label.check { flex-direction: row; align-items: center; gap: 6px; }
+form input, form select, form textarea, form button {
+  background: var(--bg2);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-family: inherit;
+}
+form input:focus, form textarea:focus, form select:focus { outline: none; border-color: var(--accent); }
+form textarea { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; resize: vertical; width: 100%; display: block; }
+
+/* ----- collections : liste des albums avec checkbox + drag handle ----- */
+.coll-groups-list {
+  list-style: none; padding: 0; margin: 0;
+  border: 1px solid var(--border); border-radius: 4px;
+  max-height: 400px; overflow-y: auto;
+}
+.coll-groups-list li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+.coll-groups-list li:last-child { border-bottom: 0; }
+.coll-groups-list li.included { background: rgba(255,255,255,.04); }
+.coll-groups-list li[draggable="true"] { cursor: grab; }
+.coll-groups-list li.dragging { opacity: .4; }
+.coll-groups-list li.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.coll-groups-list li.drop-after  { box-shadow: inset 0 -2px 0 var(--accent); }
+.coll-groups-list .drag-handle {
+  color: var(--fg3, #888); cursor: grab; font-size: 12px;
+}
+.coll-groups-list .drag-handle.disabled { visibility: hidden; }
+.coll-groups-list .group-key {
+  font-family: monospace; color: var(--fg2); font-size: 11px; margin-left: auto;
+}
+
+/* ----- reps lists ----- */
+.reps-list { list-style: none; padding: 0; margin: 0; }
+.reps-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
+}
+.reps-list li:last-child { border-bottom: none; }
+.reps-list .path { flex: 1; word-break: break-all; }
+.reps-list button.del {
+  padding: 2px 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--fg2);
+  cursor: pointer;
+  border-radius: 3px;
+  font-size: 14px;
+  line-height: 1;
+}
+.reps-list button.del:hover { color: var(--danger); border-color: var(--danger); }
+.reps-list .empty {
+  color: var(--fg2);
+  font-style: italic;
+  padding: 6px;
+  font-family: inherit;
+}
+form fieldset {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin: 12px 0;
+  padding: 12px 16px;
+}
+form fieldset legend {
+  padding: 0 8px;
+  color: var(--fg2);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+form fieldset > legend:has(.legend-btn) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 16px);
+}
+.legend-btn {
+  margin-left: 10px;
+  padding: 2px 8px;
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+  background: var(--bg3);
+  color: var(--fg2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.legend-btn:hover { background: var(--bg); color: var(--fg); }
+.legend-btn i { margin-right: 4px; }
+.legend-btn-right { margin-left: auto; }
+form .opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+/* Les sous-fieldsets (Look, Divers, Details image) prennent toute la largeur
+   pour ne pas se coincer dans une seule colonne du grid parent. */
+form .opts > fieldset { grid-column: 1 / -1; }
+/* Look : ses champs sont en grille interne (mise en page, theme, dimensions) */
+form .opts-look {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+form .opts-look > legend { grid-column: 1 / -1; }
+form .actions {
+  display: flex; gap: 12px; align-items: center;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* ----- buttons ----- */
+button {
+  background: var(--bg3);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+}
+button:hover { background: var(--border); }
+button.primary { background: var(--accent); border-color: var(--accent); color: white; font-weight: 500; }
+button.primary:hover { background: #6db0ff; }
+button.danger { background: transparent; color: var(--danger); border-color: var(--danger); margin-left: auto; }
+button.danger:hover { background: var(--danger); color: white; }
+button.btn-stop { background: #e8821a; border-color: #e8821a; color: white; font-weight: 500; }
+button.btn-stop:hover { background: #d97206; }
+.picker-btn {
+  float: right;
+  font-size: 11px;
+  padding: 4px 8px;
+  margin: -4px 0;
+}
+
+#form-status { color: var(--fg2); font-size: 12px; }
+#form-status.ok { color: var(--ok); }
+#form-status.err { color: var(--danger); }
+
+/* ----- picker dialog ----- */
+dialog {
+  background: var(--bg2);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 80vh;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+dialog::backdrop { background: rgba(0,0,0,.6); }
+dialog h3 {
+  margin: -20px -20px 8px;
+  padding: 12px 20px;
+  font-size: 16px; font-weight: 500;
+  cursor: move;
+  user-select: none;
+  background: var(--bg3);
+  border-radius: 8px 8px 0 0;
+  border-bottom: 1px solid var(--border);
+}
+dialog p { color: var(--fg2); font-size: 13px; margin: 0 0 12px; }
+
+#picker-tree {
+  max-height: 50vh;
+  overflow-y: auto;
+  background: var(--bg);
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+#picker-tree ul { list-style: none; padding-left: 20px; margin: 0; }
+#picker-tree > ul { padding-left: 0; }
+#picker-tree li { padding: 2px 0; }
+#picker-tree .row { display: flex; align-items: center; gap: 4px; }
+#picker-tree .toggle {
+  display: inline-block;
+  width: 14px; text-align: center;
+  cursor: pointer;
+  color: var(--fg2);
+  user-select: none;
+  flex: 0 0 auto;
+  font-size: 11px;
+}
+#picker-tree input[type="checkbox"] {
+  margin: 0;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+#picker-tree .star,
+#picker-tree .deny {
+  cursor: pointer;
+  color: var(--fg2);
+  user-select: none;
+  flex: 0 0 auto;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+/* Hide deny toggle unless an ancestor is checked */
+#picker-tree li:not(.under-checked) > .row .deny { visibility: hidden; }
+/* Hide checkbox if covered by an already-checked ancestor */
+#picker-tree li.under-checked > .row input[type="checkbox"] { visibility: hidden; }
+#picker-tree .star.on { color: #f5c518; }
+#picker-tree .deny.on { color: var(--danger); font-weight: bold; }
+#picker-tree .star:hover,
+#picker-tree .deny:hover { background: var(--bg3); }
+#picker-tree li.is-deny > .row .name { color: var(--danger); }
+
+/* Reps list status icon */
+.reps-list .status {
+  display: inline-block;
+  width: 18px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+.reps-list li.deny .status { color: var(--danger); }
+.reps-list li.deny .path { color: var(--danger); }
+#picker-tree .name { color: var(--fg); cursor: pointer; flex: 1; }
+#picker-tree li.has-checked > .row .name { font-weight: 500; }
+
+
+/* ----- Genealogie ----- */
+.geneal-list { margin-top: 8px; }
+.geneal-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.geneal-table th, .geneal-table td {
+  text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.geneal-table th { color: var(--fg2); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+.geneal-table tr.missing { opacity: 0.5; }
+.geneal-table tr.missing .warn { color: var(--danger); font-size: 11px; }
+.geneal-table code { font-size: 11px; color: var(--fg2); }
+.geneal-table button { padding: 4px 10px; font-size: 12px; }
+.geneal-thumb {
+  width: 40px; height: 40px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  display: block;
+}
+.geneal-no-cover {
+  display: inline-flex;
+  width: 40px; height: 40px;
+  align-items: center; justify-content: center;
+  background: var(--bg3); border-radius: 4px;
+  color: var(--fg2); font-size: 16px;
+}
+
+/* Dialog d'edition */
+#geneal-person-dlg { min-width: 480px; max-width: 720px; }
+#geneal-person-dlg label { display: block; margin: 8px 0; }
+#geneal-person-dlg label input,
+#geneal-person-dlg label select,
+#geneal-person-dlg label textarea {
+  width: 100%;
+  margin-top: 2px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-family: inherit;
+}
+
+.geneal-rel-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; flex-wrap: wrap; }
+.geneal-rel-label { min-width: 90px; color: var(--fg2); font-size: 12px; }
+.geneal-chips { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
+.geneal-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 4px 2px 8px;
+  background: var(--bg3); border-radius: 12px;
+  font-size: 12px;
+}
+.geneal-chip-x {
+  background: transparent;
+  border: none;
+  color: var(--fg2);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 6px;
+  line-height: 1;
+}
+.geneal-chip-x:hover { color: var(--danger); }
+.geneal-rel-row select { max-width: 200px; padding: 4px 6px; font-size: 12px; }
+
+/* Dialog picker dossier */
+#geneal-pick-dlg { min-width: 420px; max-width: 600px; }
+#geneal-pick-tree {
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 13px;
+}
+#geneal-pick-tree .move-row:hover { background: var(--bg3); }
+#geneal-pick-tree .move-row.active { background: var(--accent); color: white; }
+
+/* Dialog edition genealogie : tree gauche + form droite */
+.geneal-edit-dlg {
+  min-width: 940px;
+  max-width: 1200px;
+  width: 95vw;
+  padding: 16px 20px;
+  position: relative;
+}
+.dlg-close-x {
+  position: absolute;
+  top: 10px; right: 10px;
+  background: transparent;
+  border: none;
+  color: var(--fg2);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 10px;
+}
+.dlg-close-x:hover { color: var(--fg); background: var(--bg3); border-radius: 4px; }
+.geneal-edit-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 16px;
+  align-items: stretch;
+  height: 70vh;
+  max-height: 80vh;
+}
+.geneal-edit-tree-panel,
+.geneal-edit-form-panel {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 12px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.geneal-edit-tree-panel h4,
+.geneal-edit-form-panel h4 {
+  margin: 0 0 6px 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  color: var(--fg2);
+}
+.geneal-edit-tree, .geneal-edit-tree * { box-sizing: border-box; }
+.geneal-edit-tree { font-size: 13px; line-height: 1.15; }
+.geneal-edit-tree ul, .geneal-edit-tree li, .geneal-edit-tree div, .geneal-edit-tree span {
+  margin: 0;
+}
+.geneal-edit-tree ul {
+  list-style: none;
+  padding: 0 0 0 14px;
+  display: block;
+}
+.geneal-edit-tree > ul { padding-left: 0; }
+.geneal-edit-tree li { padding: 0; display: block; line-height: 1.15; }
+/* IMPORTANT : on n'utilise PAS la classe .row ici car admin.css a une regle
+   globale `form .row { display: grid; ... margin-bottom: 12px }` qui pourrait
+   matcher en certaines circonstances et casser le rendu compact. */
+.geneal-edit-tree .gnrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  min-height: 22px;
+  line-height: 1.15;
+  cursor: pointer;
+  border-radius: 3px;
+  user-select: none;
+}
+.geneal-edit-tree .gnrow:hover { background: var(--bg3); }
+.geneal-edit-tree .gnrow.active { background: var(--accent); color: white; }
+.geneal-edit-tree .gnrow.is-person .row-name { font-weight: 500; }
+.geneal-edit-tree .toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 18px;
+  color: var(--fg2);
+  font-size: 10px;
+  line-height: 1;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.geneal-edit-tree .toggle.no-kids { visibility: hidden; pointer-events: none; }
+.geneal-edit-tree .gnrow.active .toggle,
+.geneal-edit-tree .gnrow.active .person-badge { color: white; }
+.geneal-edit-tree .row-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.geneal-edit-tree .person-badge {
+  color: var(--accent);
+  font-size: 10px;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+/* Liste de personnes (racines arbre genealogique) dans les opts d'album */
+.geneal-roots-box {
+  margin: 8px 0 0 24px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+}
+.geneal-roots-list { max-height: 200px; overflow-y: auto; }
+.geneal-roots-list label.check { margin: 2px 0 !important; font-size: 13px; }
+
+/* Chips personnes (racines / interdits) dans les opts d'album */
+.geneal-roots-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.gn-chip, .gn-chip-demo {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--bg3);
+  color: var(--fg);
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  user-select: none;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.gn-chip:hover { border-color: var(--accent); }
+.gn-chip.selected { background: var(--accent); color: white; border-color: var(--accent); }
+.gn-chip.forbidden {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+  text-decoration: line-through;
+}
+.gn-chip.orphan { font-style: italic; opacity: .7; }
+
+/* Legende demo dans le hint */
+.gn-chip-demo {
+  cursor: default;
+  font-size: 11px;
+  padding: 2px 8px;
+  margin-left: 4px;
+  vertical-align: baseline;
+}
+.gn-chip-demo.selected { background: var(--accent); color: white; border-color: var(--accent); }
+.gn-chip-demo.forbidden {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+  text-decoration: line-through;
+}

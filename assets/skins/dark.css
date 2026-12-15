@@ -1,0 +1,14 @@
+/* viewAlbum skin: dark (default) */
+:root {
+  --bg:     #1a1a1d;
+  --bg2:    #232328;
+  --bg3:    #2c2c33;
+  --fg:     #e8e8e8;
+  --fg2:    #a0a0a8;
+  --fg3:    #707078;
+  --accent: #4a9eff;
+  --danger: #e85a5a;
+  --ok:     #5ac46a;
+  --gold:   #f5c518;
+  --border: #383840;
+}

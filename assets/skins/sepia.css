@@ -1,0 +1,14 @@
+/* viewAlbum skin: sepia (medium-light, toasted cream between beige and sepia_dark) */
+:root {
+  --bg:     #c8a878;
+  --bg2:    #d3b687;
+  --bg3:    #b89763;
+  --fg:     #3a2a18;
+  --fg2:    #5a4326;
+  --fg3:    #7a5e3c;
+  --accent: #8b3e0d;
+  --danger: #b8341c;
+  --ok:     #506e1c;
+  --gold:   #b07020;
+  --border: #9a7a4f;
+}

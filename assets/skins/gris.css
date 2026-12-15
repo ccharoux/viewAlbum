@@ -1,0 +1,14 @@
+/* viewAlbum skin: gris (neutral medium grey) */
+:root {
+  --bg:     #3a3d42;
+  --bg2:    #45484e;
+  --bg3:    #51545a;
+  --fg:     #e8e9eb;
+  --fg2:    #b4b7bc;
+  --fg3:    #80848a;
+  --accent: #7aa6d6;
+  --danger: #d97070;
+  --ok:     #7dba80;
+  --gold:   #d6b454;
+  --border: #5e6168;
+}

@@ -1,0 +1,14 @@
+/* viewAlbum skin: bleu (deep navy blue) */
+:root {
+  --bg:     #1c2840;
+  --bg2:    #243352;
+  --bg3:    #2e4068;
+  --fg:     #e6ecf5;
+  --fg2:    #a6b6cd;
+  --fg3:    #6f8298;
+  --accent: #5ab4ff;
+  --danger: #ff7a6e;
+  --ok:     #7ed186;
+  --gold:   #f4c95d;
+  --border: #3a4d6e;
+}

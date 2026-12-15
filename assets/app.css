@@ -1,0 +1,1647 @@
+/* viewAlbum public viewer - dark, responsive */
+
+* { box-sizing: border-box; }
+/* CSS variables come from assets/skins/<skin>.css loaded before this file */
+
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 14px;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: #6db0ff; }
+
+button {
+  background: var(--bg3);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+}
+button:hover { background: var(--border); }
+
+/* ----- login ----- */
+.login-page { display: grid; place-items: center; }
+.login-box {
+  background: var(--bg2);
+  padding: 32px;
+  border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.4);
+  display: flex; flex-direction: column; gap: 12px;
+  min-width: 320px;
+}
+.login-box h1 { margin: 0 0 8px; font-size: 18px; font-weight: 500; }
+.login-box input { padding: 10px 12px; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 4px; font-size: 14px; }
+.login-box button { padding: 10px; }
+.login-box .err { color: var(--danger); margin: 0; font-size: 13px; }
+
+/* ----- topbar ----- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  height: 48px;
+}
+.topbar h1 { margin: 0; font-size: 15px; font-weight: 500; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.is-admin .topbar h1 { cursor: pointer; }
+.topbar h1 select.title-select {
+  font: inherit; color: inherit; background: var(--bg2);
+  border: 1px solid var(--border); border-radius: 4px;
+  padding: 2px 6px; max-width: 100%;
+}
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.topbar-link { color: var(--fg2); }
+.topbar-link:hover { color: var(--fg); }
+/* Bouton EXIT : teinte rouge discrete pour reperer la sortie d'un coup d'oeil. */
+.btn-exit { color: var(--danger, #e5534b); }
+.btn-exit:hover { color: #ff6b60; }
+button.topbar-link {
+  background: transparent;
+  border: 0;
+  padding: 4px 6px;
+  cursor: pointer;
+  font: inherit;
+}
+/* Bouton frise actif (overlay ouvert) : icone en jaune. */
+body.frise-open #btn-timeline { color: var(--gold, #f5b400); }
+.badge-admin { color: var(--gold); font-size: 12px; }
+#btn-menu { background: transparent; border: none; padding: 6px 10px; color: var(--fg); display: none; }
+/* Bouton diaporama actif (diaporama en cours) : icone en jaune. */
+body.slideshow-running #btn-slideshow { color: var(--gold, #f5b400); }
+
+/* Menu du diaporama (popup ancre sous le bouton lecture). */
+.slideshow-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 240px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.45);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.slideshow-menu[hidden] { display: none; }
+.slideshow-menu button {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 12px;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.slideshow-menu button:hover { background: var(--border); }
+.slideshow-menu button i { width: 18px; text-align: center; color: var(--accent); }
+
+/* Controles de vitesse du diaporama dans PhotoSwipe (a cote du play/pause). */
+.pswp__slideshow-delay {
+  display: inline-flex; align-items: center;
+  color: #fff; font-size: 13px; min-width: 34px;
+  justify-content: center; user-select: none; opacity: .85;
+}
+
+/* note filter */
+.note-filter { display: inline-flex; gap: 2px; cursor: pointer; user-select: none; }
+.note-filter[hidden] { display: none; }
+.note-filter .nf-star { color: var(--fg3); font-size: 13px; }
+.note-filter .nf-star.on { color: var(--gold); }
+/* Etoiles du bandeau (a gauche du bouton filtre) : un peu plus grandes et
+   avec une zone de tap confortable. */
+.topbar > .note-filter { gap: 3px; }
+.topbar > .note-filter .nf-star { font-size: 15px; padding: 4px 1px; }
+
+/* ----- layout ----- */
+.layout {
+  display: grid;
+  grid-template-columns: var(--sidebar-w, clamp(150px, 14vw, 220px)) 1fr;
+  height: calc(100vh - 49px);
+}
+
+.sidebar {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.content {
+  overflow-y: auto;
+  padding: 8px 20px 20px 20px;
+  scrollbar-color: var(--border) transparent;
+}
+.content::-webkit-scrollbar,
+.frise-overlay::-webkit-scrollbar { width: 16px; }
+.content::-webkit-scrollbar-track,
+.frise-overlay::-webkit-scrollbar-track { background: transparent; }
+.content::-webkit-scrollbar-thumb,
+.frise-overlay::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; border: 4px solid transparent; background-clip: padding-box; }
+.content::-webkit-scrollbar-thumb:hover,
+.frise-overlay::-webkit-scrollbar-thumb:hover { background: var(--fg3); background-clip: padding-box; }
+
+/* ----- tree (compact, adaptive) ----- */
+.tree { padding: 4px 0; font-size: 12px; }
+.tree ul { list-style: none; padding-left: 10px; margin: 0; }
+.tree > ul { padding-left: 0; }
+.tree li { padding: 0; }
+.tree .row {
+  display: flex; align-items: center; gap: 4px;
+  padding: 2px 6px;
+  cursor: pointer;
+  border-radius: 3px;
+  min-width: 0;
+}
+.tree .row:hover { background: var(--bg3); }
+.tree .row.active { background: var(--bg3); border-left: 2px solid var(--accent); padding-left: 4px; }
+.tree .row.no-access { color: var(--fg3); cursor: default; }
+.tree .row.no-access:hover { background: transparent; }
+.tree .toggle {
+  display: inline-block;
+  width: 10px;
+  text-align: center;
+  color: var(--fg3);
+  font-size: 9px;
+  flex: 0 0 auto;
+}
+.tree .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree .count { color: var(--fg3); font-size: 10px; flex: 0 0 auto; }
+.tree .new-dot { width: 6px; height: 6px; }
+.tree .tree-loading { margin: 8px 10px; color: var(--fg3); }
+
+/* NEW age dot */
+.new-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.new-1 { background: #5ac46a; }
+.new-2 { background: #8ac45a; }
+.new-3 { background: #c4b35a; }
+.new-4 { background: #FFFFFF; }
+.new-5 { background: #c4905a; }
+.new-6 { background: #c4755a; }
+
+/* ----- album header (compact: when there are photos in the grid) ----- */
+.album-header {
+  display: flex; gap: 20px; align-items: flex-start;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.album-header:has(fieldset.album-text) { border-bottom: 0; }
+.album-header .cover {
+  width: 200px;
+  max-width: 30%;
+  border-radius: var(--tile-radius, 6px);
+  border: var(--view-border-w, 0) solid var(--tile-border-color, transparent);
+}
+.album-header .info { flex: 1; min-width: 0; }
+.album-header h2 { margin: 0 0 4px; font-size: 22px; font-weight: 500; }
+.album-header .breadcrumb { color: var(--fg2); font-size: 12px; margin-bottom: 8px; }
+.album-header .title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.album-header .title-row .breadcrumb { margin: 0; }
+.album-header .title-row h2 { margin: 0; }
+.album-header .title-row .actions { margin: 0 0 0 auto; }
+.album-header .cover-mini {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 4px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.album-header .text {
+  color: var(--fg2);
+  font-size: 11px;
+  line-height: 1.3;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.album-header .text fieldset { border: 1px solid var(--border); border-radius: 4px; padding: 8px 12px; margin: 0 0 8px; }
+.album-header .text fieldset legend { padding: 0 6px; color: var(--fg); }
+.album-header fieldset.album-text {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 16px 12px;
+  margin: 0 0 8px 0;
+  width: auto;
+  text-align: left;
+}
+.album-header fieldset.album-text > legend {
+  color: var(--fg);
+  font-size: 12px;
+}
+.album-header fieldset.album-text > .text { max-height: none; overflow: visible; }
+.album-header fieldset.album-text > .text,
+.album-header fieldset.album-text > .text * {
+  text-align: left !important;
+}
+.album-header fieldset.album-text > .text center { display: block; }
+.album-header .actions { margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.album-header .actions button { padding: 3px 9px; font-size: 12px; }
+
+/* ----- intro mode (folder with cover/text but no direct photos) ----- */
+.album-header.intro {
+  display: block;
+  text-align: center;
+  border-bottom: none;
+  padding: 0px 0 20px 0;
+}
+.album-header.intro .cover {
+  width: auto;
+  height: auto;
+  max-width: min(1100px, 92%);
+  max-height: 82vh;
+  margin: 0 auto 24px;
+  display: block;
+  border-radius: var(--tile-radius, 8px);
+  border: var(--view-border-w, 0) solid var(--tile-border-color, transparent);
+  box-shadow: 0 4px 20px rgba(0,0,0,.4);
+}
+.album-header.intro .info { text-align: center; }
+.album-header.intro h2 { font-size: 28px; margin-bottom: 12px; }
+.album-header.intro .breadcrumb { font-size: 13px; }
+.album-header.intro .text {
+  max-width: 600px;
+  margin: -3px auto 0;
+  max-height: none;
+  text-align: left;
+}
+.album-header.intro fieldset.album-text {
+  max-width: 560px;
+  margin: 16px auto 0;
+}
+.album-header.intro fieldset.album-text > legend { font-size: 12px; }
+.album-header.intro .actions { justify-content: center; }
+
+/* ----- grid: shared tile basics ----- */
+.grid .tile {
+  position: relative;
+  background: var(--bg2);
+  border: var(--tile-border-w, 0) solid var(--tile-border-color, transparent);
+  border-radius: var(--tile-radius, 4px);
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Touch: long-press shows our custom EXIF tooltip, so suppress the browser's
+   native image callout/context menu and text selection on tiles. */
+.grid .tile img, .frise-tile, .frise-tile img {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.grid .tile img {
+  display: block;
+  transition: transform .15s;
+}
+.grid .tile:hover img { transform: scale(1.04); }
+
+/* Masonry (Pinterest) - JS-driven, algo "shortest column".
+   Les premiers items remplissent la 1re ligne dans l'ordre ; les suivants
+   tombent dans la colonne la plus courte → calpinage compact ET ordre
+   approximativement row-first. */
+.grid.layout-masonry {
+  position: relative;
+}
+.grid.layout-masonry .tile {
+  position: absolute;
+  margin: 0;
+}
+.grid.layout-masonry .tile img { width: 100%; height: auto; display: block; }
+
+/* Square (Instagram) - CSS grid, 1:1 crop */
+.grid.layout-square {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--thumb-max, 180px), 1fr));
+  column-gap: var(--grid-gap, 6px);
+  row-gap:    var(--grid-gap-v, 12px);
+}
+.grid.layout-square .tile { aspect-ratio: 1 / 1; }
+.grid.layout-square .tile img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+
+/* Justified (Google Photos / Flickr) - flex wrap, JS sizes each tile */
+.grid.layout-justified {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--grid-gap, 6px);
+  row-gap:    var(--grid-gap-v, 12px);
+}
+.grid.layout-justified .tile { flex: 0 0 auto; }
+.grid.layout-justified .tile img { width: 100%; height: 100%; object-fit: cover; }
+.grid .tile:hover img { transform: scale(1.04); }
+.grid .tile .note {
+  position: absolute;
+  top: 4px; right: 4px;
+  background: rgba(0,0,0,.6);
+  color: var(--gold);
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+.grid .tile .new-dot {
+  position: absolute;
+  top: 6px; left: 6px;
+  width: 10px; height: 10px;
+}
+.grid .tile .video-mark {
+  position: absolute;
+  bottom: 6px; right: 6px;
+  background: rgba(0,0,0,.6);
+  color: white;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+/* Badge "designee comme couverture" : visible uniquement en mode admin/edit.
+   Bookmark dore + nom court du dossier couvert, en bas a gauche, distinct
+   des autres badges (check top-left, note top-right, video-mark bottom-right). */
+.grid .tile .cover-badge {
+  position: absolute;
+  bottom: 6px; left: 6px;
+  max-width: calc(100% - 12px);
+  background: var(--gold, #f5b400);
+  color: #000;
+  padding: 3px 7px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.edit-mode .grid .tile .cover-badge { display: inline-flex; }
+.grid .tile .cover-badge i { font-size: 10px; }
+.grid .tile .cover-badge:hover {
+  background: #ffb70a;
+  transform: translateY(-1px);
+}
+
+.empty { color: var(--fg2); padding: 40px; text-align: center; }
+.empty .empty-mobile { display: none; }
+.empty .empty-mobile i { margin: 0 4px; }
+
+/* Drag-and-drop upload overlay (visible only while a file drag is active) */
+#upload-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  pointer-events: none;
+}
+#upload-overlay.on { display: flex; }
+#upload-overlay .upload-overlay-inner {
+  border: 3px dashed var(--accent);
+  border-radius: 12px;
+  padding: 60px 80px;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  font-size: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  pointer-events: none;
+}
+#upload-overlay i { font-size: 56px; color: var(--accent); }
+
+/* Video tile placeholder (thumb.php can't generate posters from MP4) */
+.grid .tile .video-thumb {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--bg2), var(--bg3));
+  color: var(--fg2);
+  padding: 14px;
+  gap: 8px;
+  text-align: center;
+}
+.grid .tile .video-thumb i { font-size: 32px; color: var(--accent); }
+.grid .tile .video-thumb .vname {
+  font-size: 11px;
+  word-break: break-all;
+  line-height: 1.3;
+  max-height: 3.9em;
+  overflow: hidden;
+}
+.grid.layout-masonry .tile .video-thumb { aspect-ratio: 4 / 3; height: auto; }
+
+/* ---------- Page d'accueil collection ----------------------------------- */
+.collection-landing { padding: 24px; max-width: 1400px; margin: 0 auto; }
+.collection-head { text-align: center; margin-bottom: 24px; }
+.collection-head h1 { font-size: 24px; margin: 0 0 8px; color: var(--fg); }
+.collection-desc { color: var(--fg2); font-size: 14px; margin: 0; }
+.collection-grid {
+  display: grid;
+  /* auto-fit fait disparaitre les colonnes vides, et plafonner la largeur
+     a 320px laisse de l'espace residuel sur grand ecran que justify-content
+     centre. minmax(240px, 320px) garde une croissance jusqu'a 320px. */
+  grid-template-columns: repeat(auto-fit, minmax(240px, 320px));
+  gap: 16px;
+  justify-content: center;
+}
+.collection-card {
+  display: flex; flex-direction: column;
+  text-decoration: none; color: var(--fg);
+  border-radius: 6px; overflow: hidden;
+  background: var(--bg2, rgba(255,255,255,.03));
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.collection-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0,0,0,.3);
+}
+.collection-card img {
+  width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block;
+}
+.collection-card-placeholder {
+  aspect-ratio: 4/3; background: var(--bg3, rgba(255,255,255,.06));
+  display: flex; align-items: center; justify-content: center;
+  color: var(--fg2);
+}
+.collection-card-placeholder i { font-size: 48px; }
+.collection-card-title {
+  padding: 10px 12px; font-size: 14px; font-weight: 500;
+  text-align: center;
+  border-top: 1px solid var(--border, rgba(255,255,255,.06));
+}
+.collection-loading { text-align: center; padding: 40px; color: var(--fg2); }
+
+/* En mode collection : neutralise les widgets de filtrage du viewer normal */
+body.collection-mode #note-filter,
+body.collection-mode #btn-timeline,
+body.collection-mode #btn-filter,
+body.collection-mode #btn-menu { display: none !important; }
+body.collection-mode .layout { grid-template-columns: 1fr; }
+body.collection-mode #sidebar { display: none; }
+
+/* Bouton retour vers la collection */
+.btn-back-collection {
+  margin-right: 8px;
+  background: transparent;
+  border: 0;
+  color: var(--fg2);
+  cursor: pointer;
+  font-size: 18px;
+  padding: 4px 8px;
+}
+.btn-back-collection:hover { color: var(--gold, gold); }
+
+/* Badge duree video (style Synology Photos / YouTube) : en bas a droite */
+.tile-duration {
+  position: absolute;
+  bottom: 4px; right: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 1;
+}
+.frise-tile .tile-duration { font-size: 10px; padding: 1px 4px; }
+
+/* Miniature ratee (image) : visuellement marquee pour identifier le probleme */
+.video-thumb.thumb-broken {
+  background: linear-gradient(135deg, #5b2222, #3b1414);
+  border: 1px dashed #c97171;
+  color: #f6c0c0;
+}
+.video-thumb.thumb-broken i { color: #ffb74d !important; }
+.frise-tile .video-thumb { width: 100%; height: 100%; min-height: 60px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--bg2), var(--bg3));
+  color: var(--fg2); padding: 8px; gap: 4px; text-align: center;
+  border-radius: 4px;
+}
+.frise-tile .video-thumb i { font-size: 24px; color: var(--accent); }
+.frise-tile .video-thumb .vname {
+  font-size: 10px; word-break: break-all; line-height: 1.2;
+  max-height: 3.6em; overflow: hidden;
+}
+
+/* Video player modal (native <video>, native HTML <dialog>) */
+#video-dlg {
+  border: none;
+  background: #000;
+  padding: 0;
+  width:  100vw;
+  height: 100vh;
+  max-width:  100vw;
+  max-height: 100vh;
+  margin: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+/* IMPORTANT: le display:flex doit etre conditionne a [open] sinon il
+   surcharge la regle UA "dialog:not([open]) { display:none }" et le
+   dialog reste visible meme apres close(). */
+#video-dlg[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#video-dlg::backdrop { background: rgba(0,0,0,.95); }
+#video-dlg video {
+  display: block;
+  width:  100%;
+  height: 100%;
+  object-fit: contain;  /* remplit en preservant l'aspect ratio */
+  background: #000;
+}
+#video-dlg .video-close {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.6);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.3);
+  cursor: pointer;
+  font-size: 16px;
+  z-index: 2;
+}
+#video-dlg .video-close:hover { background: rgba(0,0,0,.85); }
+.filter-hint {
+  margin: 24px auto;
+  max-width: 600px;
+  padding: 14px 18px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  color: var(--fg2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.filter-hint i { color: var(--accent); margin-right: 6px; }
+.filter-hint b { color: var(--fg); }
+
+/* ----- Modals (admin auth, photo admin, move) ----- */
+dialog {
+  background: var(--bg2);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  max-width: 480px;
+  width: 90%;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+dialog::backdrop { background: rgba(0,0,0,.7); }
+#geolocate-dlg { max-width: 800px; width: 90%; }
+/* Le dialog EXIF grandit quand on ajoute des mots-cles : on l'ancre par le
+   HAUT (et non par le centre) pour qu'il ne "saute" pas a chaque ajout de
+   chip. Il ne s'etend plus que vers le bas ; s'il devient trop haut, son
+   contenu defile en interne. */
+#exif-date-dlg {
+  top: 7vh;
+  transform: translateX(-50%);
+  max-height: 86vh;
+  overflow-y: auto;
+}
+dialog h3 { margin: 0 0 12px; font-size: 16px; font-weight: 500; }
+dialog p { color: var(--fg2); font-size: 13px; margin: 0 0 12px; }
+dialog .actions { display: flex; gap: 8px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+dialog input[type="password"], dialog input[type="text"] {
+  width: 100%; padding: 10px 12px;
+  background: var(--bg); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 4px;
+  font-size: 14px;
+}
+dialog label {
+  display: block;
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--fg2);
+}
+dialog label > input,
+dialog label > textarea,
+dialog label > select {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+}
+dialog input[type="datetime-local"],
+dialog input[type="date"],
+dialog input[type="time"] {
+  padding: 8px 10px;
+  background: var(--bg); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 4px;
+  font-size: 14px;
+  font-family: inherit;
+}
+/* Date + heure cote a cote dans le dialog EXIF (wrapper .date-time-pair). */
+.date-time-pair {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.date-time-pair > input {
+  display: inline-block !important;
+  width: auto !important;
+  flex: 0 0 auto;
+  margin-top: 0 !important;
+}
+.date-time-pair > input[type="date"]  { min-width: 130px; }
+.date-time-pair > input[type="time"]  { min-width: 100px; }
+dialog button.primary { background: var(--accent); border-color: var(--accent); color: white; font-weight: 500; }
+dialog button.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+dialog button.danger:hover { background: var(--danger); color: white; }
+dialog .err { color: var(--danger); }
+
+#btn-admin-lock { background: transparent; border: none; color: var(--fg2); cursor: pointer; padding: 4px 8px; }
+#btn-admin-lock:hover { color: var(--fg); }
+#btn-admin-lock.on { color: var(--gold); }
+
+.photo-admin-stars { display: flex; gap: 4px; font-size: 26px; padding: 8px 0; }
+.photo-admin-stars span { cursor: pointer; color: var(--fg3); }
+.photo-admin-stars span.on { color: var(--gold); }
+.photo-admin-stars span:hover { transform: scale(1.15); }
+
+#move-tree { max-height: 50vh; overflow-y: auto; padding: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; font-size: 13px; }
+#move-tree ul { list-style: none; padding-left: 16px; margin: 0; }
+#move-tree > ul { padding-left: 0; }
+#move-tree li { padding: 2px 0; }
+#move-tree .row { display: flex; align-items: center; gap: 6px; padding: 4px; cursor: pointer; border-radius: 3px; }
+#move-tree .row:hover { background: var(--bg3); }
+#move-tree .row.no-access { color: var(--fg3); cursor: default; }
+#move-tree .row.no-access:hover { background: transparent; }
+
+.cover-ancestors {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.cover-ancestor-btn {
+  text-align: left;
+  padding: 10px 14px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cover-ancestor-btn:hover { background: var(--bg3); border-color: var(--accent); }
+.cover-ancestor-btn:first-child { font-weight: 600; }  /* le current = direct */
+
+#photo-admin-status { margin-top: 8px; color: var(--fg2); font-size: 12px; }
+#photo-admin-status.ok  { color: var(--accent); }
+#photo-admin-status.err { color: var(--danger); }
+
+/* Tile note: hidden in non-admin mode */
+body:not(.edit-mode) .grid .tile .note { display: none; }
+.grid .tile .note { cursor: pointer; }
+.grid .tile .note:hover { transform: scale(1.05); background: rgba(0,0,0,.85); }
+
+/* ----- Admin toolbar (above grid) ----- */
+.admin-toolbar {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+/* HTML 'hidden' attr is overridden by display:flex; force it back */
+.admin-toolbar[hidden] { display: none; }
+.admin-toolbar button { font-size: 13px; }
+.admin-toolbar button[disabled] {
+  opacity: .25;
+  cursor: not-allowed;
+  background: var(--bg);
+  color: var(--fg3);
+  border-color: var(--bg3);
+  filter: grayscale(1);
+}
+.admin-toolbar button[disabled]:hover { background: var(--bg); color: var(--fg3); }
+.tb-sep { display: inline-block; width: 1px; background: var(--border); align-self: stretch; margin: 0 4px; }
+.tb-spacer { flex: 1; }
+
+@keyframes blink-fade { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.toast-blink { animation: blink-fade 1.1s ease-in-out infinite; }
+
+dialog textarea {
+  width: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
+  resize: vertical;
+}
+
+/* ----- Selection checkboxes on tiles (visible only in edit mode) ----- */
+.grid .tile .check,
+.frise-tile .check {
+  position: absolute;
+  top: 6px; left: 6px;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+  border: 2px solid white;
+  z-index: 2;
+}
+body.edit-mode .grid .tile .check,
+body.edit-mode .frise-tile .check { display: flex; }
+.grid .tile.selected,
+.frise-tile.selected { outline: 3px solid var(--accent); outline-offset: -3px; }
+.grid .tile.selected .check,
+.frise-tile.selected .check { background: var(--accent); border-color: var(--accent); }
+.grid .tile .check i,
+.frise-tile .check i { display: none; }
+.grid .tile.selected .check i,
+.frise-tile.selected .check i { display: inline; }
+/* In edit mode, leave the new-dot at left visible only above checkbox */
+body.edit-mode .grid .tile .new-dot { top: 6px; left: 34px; }
+/* While editing, clicking the tile body should not open lightbox if a checkbox toggle */
+
+/* ----- Tooltip (custom HTML) ----- */
+#tooltip {
+  position: fixed;
+  z-index: 1000;
+  background: rgba(20, 20, 25, .96);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 4px 18px rgba(0,0,0,.5);
+  pointer-events: none;
+  max-width: 320px;
+  display: none;
+}
+#tooltip.show { display: block; }
+#tooltip .tt-name { font-weight: 500; color: var(--fg); margin-bottom: 4px; word-break: break-all; }
+#tooltip .tt-dir { color: var(--fg3); font-size: 11px; margin-bottom: 4px; }
+#tooltip .tt-stars { color: var(--gold); margin-bottom: 4px; }
+/* Fond de l'info-bulle code en dur (sombre) -> couleurs claires EXPLICITES,
+   independantes du skin, pour garantir la lisibilite. */
+#tooltip .tt-meta { color: #c8c8cc; }
+#tooltip .tt-date { color: #ffffff; font-weight: 700; font-size: 13px; }
+/* Le texte de l'info-bulle utilisait les variables de skin (--fg, --fg3) qui
+   deviennent SOMBRES sur un theme clair -> illisible sur le fond sombre. On
+   force donc des couleurs claires explicites pour tout le contenu. */
+#tooltip { color: #e8e8ea; }
+#tooltip .tt-name { color: #ffffff; }
+#tooltip .tt-dir { color: #a8a8ae; }
+#tooltip .tt-comment { color: #e8e8ea; font-style: italic; margin-top: 4px; }
+#tooltip .tt-age { color: #7fb8ff; margin-top: 4px; }
+#tooltip .tt-iptc { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 3px; }
+#tooltip .tt-iptc-tag { background: var(--bg); border: 1px solid var(--border); color: var(--fg2); padding: 1px 6px; border-radius: 8px; font-size: 11px; }
+.pswp__caption .iptc-tag { background: rgba(255,255,255,0.12); color: #fff; padding: 1px 7px; border-radius: 8px; font-size: 11px; margin-right: 4px; display: inline-block; }
+#tooltip .tt-sep { color: #8a8a90; margin: 0 4px; }
+/* Chemin/URL de la photo (option tt_url) : monospace, gris clair, coupable. */
+#tooltip .tt-path { color: #9fb4c8; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; margin-top: 4px; word-break: break-all; }
+
+/* Ecrans tactiles : l'info-bulle apparait sur appui long. On l'agrandit (et
+   surtout les chips de mots-cles IPTC) pour qu'elle soit lisible sur les petits
+   ecrans haute densite. (hover: none) cible exactement ces appareils. */
+@media (hover: none) {
+  #tooltip { font-size: 15px; max-width: 86vw; padding: 12px 16px; line-height: 1.5; }
+  #tooltip .tt-name { font-size: 16px; }
+  #tooltip .tt-dir  { font-size: 13px; }
+  #tooltip .tt-date { font-size: 17px; }
+  #tooltip .tt-stars { font-size: 15px; }
+  #tooltip .tt-iptc { gap: 6px; margin-top: 6px; }
+  #tooltip .tt-iptc-tag { font-size: 15px; padding: 5px 11px; border-radius: 10px; }
+  #tooltip .tt-iptc-age { font-size: 15px; }
+  #tooltip .tt-path { font-size: 12px; }
+}
+
+/* ----- mobile ----- */
+@media (max-width: 720px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar {
+        position: fixed;
+        top: 49px; left: 0;
+        width: 60%;
+        max-width: 260px;
+        height: calc(100vh - 49px);
+        transform: translateX(-100%);
+        transition: transform .2s;
+        z-index: 5;
+        border-right: 1px solid var(--border);
+    }
+    .sidebar.open { transform: translateX(0); }
+    #btn-menu { display: block; }
+    /* Sur mobile : message different qui pointe vers l'icone burger. */
+    #empty .empty-desktop { display: none; }
+    #empty .empty-mobile  { display: inline; }
+    .content { padding: 12px; }
+    .grid.layout-masonry { column-width: 140px; }
+    .grid.layout-square { grid-template-columns:
+            repeat(auto-fill, minmax(var(--thumb-max, 120px), 1fr)); }
+    /* Anti-debordement horizontal + topbar qui PASSE A LA LIGNE en portrait.
+       Sur petit ecran (portrait, ou "taille d'affichage" Android elevee), la
+       topbar contient trop de boutons pour tenir sur une ligne : au lieu de
+       deborder (appli inutilisable), on l'autorise a occuper 2-3 rangees. */
+    body { overflow-x: hidden; }
+    .topbar { flex-wrap: wrap; height: auto; row-gap: 6px; }
+    /* Topbar plus lisible sur mobile */
+    .topbar h1 { font-size: 18px; }
+    .topbar-right { gap: 8px; }
+    button.topbar-link { font-size: 22px; padding: 5px 6px; }
+    .topbar > .note-filter .nf-star { font-size: 18px; padding: 5px 1px; }
+    #btn-menu { font-size: 26px; padding: 8px 12px; }
+    /* Sidebar plus lisible sur mobile : police plus grande, lignes hautes
+       pour faciliter le tap au doigt, pas de retrait sur le niveau racine. */
+    .tree { font-size: 18px; padding: 4px 0; line-height: 1.4; }
+    .tree ul { padding-left: 14px; }
+    .tree > ul { padding-left: 0; }
+    .tree .row { padding: 10px 6px; gap: 8px; }
+    .tree .toggle { width: 18px; font-size: 14px; }
+    .tree .count { font-size: 14px; }
+    .tree .new-dot { width: 10px; height: 10px; }
+}
+
+/* PhotoSwipe image with frame border */
+.pswp__img {
+  border: var(--view-border-w, 0) solid var(--tile-border-color, transparent);
+  border-radius: var(--tile-radius, 0);
+  box-sizing: border-box;
+}
+
+/* ----- PhotoSwipe customizations ----- */
+.pswp__button--download {
+  background: rgba(0,0,0,0) !important;
+}
+
+.pswp__caption {
+  background: linear-gradient(transparent, rgba(0,0,0,.7));
+  color: white;
+  padding: 16px 20px;
+  font-size: 13px;
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+}
+.pswp__caption .name { font-weight: 500; margin-bottom: 4px; }
+.pswp__caption .dir  { color: #aaa; font-size: 11px; margin-bottom: 4px; }
+.pswp__caption .dup-count { color: #fc6; font-size: 11px; margin-left: 8px; font-weight: 500; }
+.pswp__caption .meta { color: #ccc; font-size: 12px; }
+.pswp__caption .stars { color: var(--gold); margin-left: 8px; }
+.pswp__caption .stars span { cursor: pointer; }
+.pswp__caption .stars.editable span:hover { transform: scale(1.2); }
+
+/* ----- Frise chronologique (overlay) ----- */
+.frise-overlay {
+  position: fixed;
+  top: 48px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  background: var(--bg);
+  overflow: auto;
+  padding: 16px 20px 40px;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* ----- Carte GPS (overlay) - meme principe que la frise ----- */
+.map-overlay {
+  position: fixed;
+  top: 48px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+/* Necessaire car `display:flex` ci-dessus ecrase l'attribut HTML `hidden`. */
+.map-overlay[hidden] { display: none; }
+.map-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.map-title { font-weight: 600; }
+.map-count { color: var(--fg2); font-size: 12px; }
+.map-spacer { flex: 1; }
+.map-canvas { flex: 1; min-height: 0; background: #222; }
+.map-toolbar .frise-ctrl.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.map-toolbar .frise-ctrl.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.map-toolbar .frise-ctrl.primary:hover { filter: brightness(1.15); }
+/* Marker selectionne (par css filter sur l'icone Leaflet) */
+.leaflet-marker-icon.map-pin-selected {
+  filter: hue-rotate(120deg) saturate(2) drop-shadow(0 0 4px var(--accent));
+}
+/* Cluster styling (Leaflet markercluster) */
+.map-canvas .leaflet-container { background: #1a1a1d; }
+.map-popup-thumb {
+  width: 160px; height: 120px; object-fit: cover; border-radius: 4px;
+  display: block; cursor: pointer;
+}
+.map-popup-meta {
+  font-size: 11px; color: #555; margin-top: 4px; text-align: center;
+}
+.frise-controls {
+  position: fixed;
+  top: 60px;
+  right: 24px;
+  z-index: 51;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.frise-controls[hidden] { display: none; }
+
+/* ----- Filter panel ----- */
+.filter-panel {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, 95vw);
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  z-index: 80;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.filter-panel fieldset.filter-kw,
+.filter-panel fieldset.filter-types {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin: 0;
+}
+.filter-panel .filter-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.filter-panel .filter-note-label { font-size: 13px; color: var(--fg2); }
+.filter-panel .filter-note .note-filter { gap: 4px; }
+.filter-panel .filter-note .nf-star { font-size: 16px; }
+.filter-panel .filter-note[hidden] { display: none; }
+.filter-kw-scope {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 6px;
+  font-size: 12px;
+  color: var(--fg2);
+}
+.filter-kw-scope.disabled { opacity: .55; cursor: not-allowed; }
+#filter-kw-search {
+  width: 100%;
+  margin: 6px 0 8px;
+  padding: 4px 8px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  box-sizing: border-box;
+}
+#filter-kw-list {
+  max-height: 280px;
+  overflow-y: auto;
+  /* scrollbar discrete */
+  scrollbar-width: thin;
+}
+.filter-kw-more {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 3px 10px;
+  background: transparent;
+  color: var(--fg2);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.filter-kw-more:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+.filter-panel fieldset.filter-kw > legend,
+.filter-panel fieldset.filter-types > legend {
+  padding: 0 6px;
+  color: var(--fg2);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.filter-panel fieldset.filter-types {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.filter-panel fieldset.filter-types label.check {
+  display: flex; gap: 6px; align-items: center; font-size: 13px;
+}
+/* L'attribut HTML `hidden` doit l'emporter sur le `display: flex` ci-dessus
+   (sinon les checkboxes des types sans photos restent visibles). */
+.filter-panel fieldset.filter-types label.check[hidden] { display: none; }
+.filter-panel[hidden] { display: none; }
+.filter-handle {
+  display: flex; align-items: center; gap: 8px;
+  margin: -16px -16px 0;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  border-radius: 8px 8px 0 0;
+  cursor: grab;
+  user-select: none;
+  color: var(--fg2);
+  font-size: 12px;
+}
+.filter-handle:active { cursor: grabbing; }
+.filter-handle-grip { color: var(--fg3); }
+.filter-handle-title { font-weight: 500; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.filter-row label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.filter-row input[type="date"] {
+  background: var(--bg); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 4px;
+  padding: 4px 6px; font: inherit;
+}
+.filter-row input[type="date"]:disabled { opacity: .4; cursor: not-allowed; }
+.filter-date-go {
+  background: var(--bg); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 4px;
+  padding: 4px 10px; font: inherit; cursor: pointer;
+}
+/* Dates saisies mais pas encore appliquees. */
+.filter-date-go.pending { background: var(--accent, #2a7ae2); border-color: var(--accent, #2a7ae2); color: #fff; }
+.filter-date-go:disabled { opacity: .4; cursor: not-allowed; }
+.filter-dates.disabled { opacity: .55; }
+.filter-dates.disabled label { cursor: not-allowed; }
+.filter-by-update.disabled { opacity: .55; }
+.filter-by-update.disabled label { cursor: not-allowed; }
+.filter-kw-head { display: flex; justify-content: space-between; align-items: center; width: 100%; font-size: 13px; color: var(--fg2); }
+.filter-kw-mode { display: flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.filter-mode { background: transparent; border: 0; color: var(--fg2); padding: 3px 10px; cursor: pointer; font-size: 12px; }
+.filter-mode.on { background: var(--accent); color: #fff; }
+.filter-kw-list { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.filter-kw-tag {
+  background: var(--bg); color: var(--fg2);
+  border: 1px solid var(--border); border-radius: 14px;
+  padding: 4px 10px; font-size: 12px; cursor: pointer;
+}
+.filter-kw-tag:hover { color: var(--fg); }
+.filter-kw-tag.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.filter-actions { justify-content: flex-end; }
+.filter-actions .primary { background: var(--accent); color: #fff; border: 0; padding: 6px 14px; border-radius: 4px; cursor: pointer; }
+.filter-actions button:not(.primary) { background: transparent; color: var(--fg2); border: 1px solid var(--border); padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+.filter-count { color: var(--fg2); font-size: 12px; margin-right: auto; }
+#btn-filter.active,
+#btn-filter.active i,
+#btn-filter.active::before { color: var(--gold, #f5b400) !important; }
+.exif-iptc { border: 1px solid var(--border); padding: 8px 12px; border-radius: 4px; margin: 8px 0; }
+.exif-iptc legend { padding: 0 6px; color: var(--fg2); font-size: 12px; }
+.exif-iptc-known { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; min-height: 18px; }
+.exif-iptc-known:empty::before { content: 'Aucun mot-clé connu pour cet album'; color: var(--fg3); font-size: 12px; }
+.exif-iptc-tag {
+  background: var(--bg); color: var(--fg2);
+  border: 1px solid var(--border); border-radius: 14px;
+  padding: 3px 9px; font-size: 12px; cursor: pointer;
+}
+.exif-iptc-tag:hover { color: var(--fg); }
+.exif-iptc-tag.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.exif-iptc-add { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.exif-iptc-add input { flex: 1; }
+.exif-iptc-add button {
+  background: var(--bg2); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 4px;
+  padding: 4px 12px; cursor: pointer; font: inherit;
+}
+.exif-iptc-add button:hover { background: var(--bg); }
+.exif-iptc-add button:disabled { opacity: 0.4; cursor: not-allowed; }
+.exif-row { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 8px; }
+.exif-row > label { flex: 1; }
+.affect-btn {
+  flex: 0 0 auto;
+  background: var(--bg2); color: var(--fg2);
+  border: 1px solid var(--border); border-radius: 4px;
+  height: 32px;             /* aligne avec la hauteur des inputs */
+  padding: 0 14px;
+  margin-bottom: 11px;      /* alignement vertical sur le bord bas de l'input */
+  cursor: pointer; font: inherit; font-size: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box;
+}
+.affect-btn:hover { color: var(--fg); }
+.affect-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.exif-row.affected > label { color: var(--accent); }
+.exif-iptc-section { margin-bottom: 8px; }
+.exif-iptc-section-title { font-size: 11px; color: var(--fg2); margin-bottom: 4px; }
+.exif-iptc-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 22px; }
+.exif-iptc-list:empty::before { content: 'aucun'; color: var(--fg3); font-size: 11px; font-style: italic; }
+/* Chips dans la section "Ne plus associer" : grises par défaut, rouge barré quand cliquées */
+#exif-iptc-remove .exif-iptc-tag.on { background: #b22; color: #fff; border-color: #b22; text-decoration: line-through; }
+/* Chips dans la section "Associer" : grises par défaut, accent quand cliquées */
+#exif-iptc-add-list .exif-iptc-tag.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* En mode mono-selection (une seule photo), la date et le commentaire sont
+   pre-remplis et toujours appliques : le bouton "Affecter" ne sert pas, on le
+   cache. Les mots-cles IPTC s'affichent comme en multi (2 sections). */
+#exif-date-dlg.exif-mono .affect-btn {
+  display: none;
+}
+.frise-ctrl-group {
+  display: flex;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.frise-ctrl {
+  background: transparent;
+  border: 0;
+  color: var(--fg2);
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  min-width: 32px;
+}
+.frise-ctrl:hover { color: var(--fg); }
+.frise-ctrl.on {
+  background: var(--accent);
+  color: #fff;
+}
+.frise-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+}
+.frise-close:hover { background: var(--bg); }
+.frise-close.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.frise-dup-badge {
+  position: absolute;
+  bottom: 4px; right: 4px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.frise-group { margin-bottom: 24px; }
+.frise-grid + * { margin-top: 0; }
+.frise-grid { margin-bottom: 24px; }
+.frise-month {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  margin: 0 0 10px 0;
+  padding: 6px 0;
+  font-size: 18px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--border);
+  z-index: 3;
+  text-transform: capitalize;
+}
+/* Bandeau "masque" : sticky en haut du scroll, masque les images pendant
+   les transitions entre stickies de groupe. Z-index entre tiles (0) et
+   .frise-month (3). Affiche uniquement quand on a scrolle un peu. */
+.frise-scroll-mask {
+  position: sticky;
+  top: -17px;
+  height: 40px;
+  margin-bottom: -40px;   /* annule l'impact layout */
+  background: var(--bg);
+  z-index: 2;
+  pointer-events: none;
+  visibility: hidden;
+}
+.frise-scroll-mask.show { visibility: visible; }
+.frise-month-count {
+  margin-left: 8px;
+  color: var(--fg3);
+  font-size: 12px;
+  font-weight: 400;
+}
+.frise-month-age {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--fg2);
+  text-transform: lowercase;
+  white-space: pre;   /* preserve les espaces multiples du texte */
+}
+.frise-total {
+  color: var(--fg2);
+  font-size: 13px;
+  margin: 0 0 12px 0;
+}
+.frise-grid {
+  gap: 4px;
+}
+/* ---------- Carre (defaut) : grille reguliere, tuiles cropees au carre ---- */
+.frise-grid.layout-square {
+  display: grid;
+}
+.frise-grid.layout-square.frise-size-120 {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+.frise-grid.layout-square.frise-size-240 {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 6px;
+}
+.frise-grid.layout-square.frise-size-360 {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px;
+}
+.frise-grid.layout-square .frise-tile img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+}
+
+/* ---------- Pinterest : masonry shortest-column (algo JS, ordre L>R) ------- */
+.frise-grid.layout-pinterest {
+  position: relative;  /* ancre pour les tuiles position:absolute */
+}
+.frise-grid.layout-pinterest.frise-size-240 { gap: 6px; }
+.frise-grid.layout-pinterest.frise-size-360 { gap: 8px; }
+.frise-grid.layout-pinterest .frise-tile {
+  position: absolute;
+  /* width/height/left/top definis par applyFrisePinterestLayout */
+}
+.frise-grid.layout-pinterest .frise-tile img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* ---------- Google : flex-wrap, lignes de hauteur egale (layout JS) -------- */
+.frise-grid.layout-google {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.frise-grid.layout-google.frise-size-240 { gap: 6px; }
+.frise-grid.layout-google.frise-size-360 { gap: 8px; }
+.frise-grid.layout-google .frise-tile {
+  /* width/height definis en JS par applyFriseGoogleLayout */
+  flex: 0 0 auto;
+}
+.frise-grid.layout-google .frise-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+}
+
+.frise-tile {
+  position: relative;
+  cursor: pointer;
+}
+.frise-tile.is-video::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.frise-video-badge {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: 32px;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+  pointer-events: none;
+}
+.frise-empty {
+  text-align: center;
+  color: var(--fg2);
+  padding: 60px 20px;
+}
+
+/* Quand la frise est ouverte ET qu'on est en mode édition, la barre admin
+   passe au-dessus de l'overlay pour rester accessible. */
+body.frise-open.edit-mode .admin-toolbar {
+  position: fixed;
+  top: 49px;
+  left: 0;
+  right: 17px;       /* laisse la scrollbar verticale de l'overlay visible */
+  z-index: 60;
+  margin: 0;
+  border-left: 0;
+  border-right: 0;
+  border-radius: 0;
+}
+body.frise-open.edit-mode .frise-overlay {
+  padding-top: 64px;  /* sous la toolbar + un peu de respiration */
+}
+/* Les contrôles (taille, groupement, X) sont alignés sur la même ligne que
+   la barre d'admin (à droite). Z-index plus haut pour rester cliquables. */
+body.frise-open.edit-mode .frise-controls {
+  top: 55px;
+  z-index: 70;
+}
+/* En frise, ne garder que : select-all/deselect-all, noter, EXIF, supprimer. */
+body.frise-open.edit-mode .admin-toolbar #tb-upload,
+body.frise-open.edit-mode .admin-toolbar #tb-move,
+body.frise-open.edit-mode .admin-toolbar #tb-set-cover,
+body.frise-open.edit-mode .admin-toolbar #tb-unset-cover,
+body.frise-open.edit-mode .admin-toolbar #tb-new-subdir,
+body.frise-open.edit-mode .admin-toolbar #tb-rename,
+body.frise-open.edit-mode .admin-toolbar #tb-edit-text,
+body.frise-open.edit-mode .admin-toolbar #tb-delete-dir,
+body.frise-open.edit-mode .admin-toolbar .tb-sep,
+body.frise-open.edit-mode .admin-toolbar .tb-spacer {
+  display: none;
+}
+
+/* ----- Genealogie : vue arbre ----- */
+.geneal-tree-wrap {
+  width: 100%;
+  overflow: auto;
+  padding: 16px;
+  background: var(--bg);
+}
+.geneal-tree-svg {
+  display: block;
+  margin: 0 auto;
+}
+/* "Ajuster a la largeur" : l'arbre est mis a l'echelle pour tenir dans le
+   conteneur (le viewBox du SVG redimensionne tout proportionnellement). Plus
+   de defilement horizontal. Utile sur TV / petit ecran. */
+.geneal-tree-wrap.fit-width {
+  overflow-x: hidden;
+}
+.geneal-tree-wrap.fit-width .geneal-tree-svg {
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+.geneal-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.geneal-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,.3);
+  border-color: var(--accent);
+}
+.geneal-card.root {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(74,158,255,.3);
+}
+.geneal-card-cover {
+  flex: 1;
+  background: var(--bg3) center/cover no-repeat;
+  min-height: 100px;
+}
+.geneal-card-cover.no-cover {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; color: var(--fg3);
+}
+.geneal-card-name {
+  font-weight: 600;
+  font-size: 13px;
+  padding: 4px 8px 2px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.geneal-card-dates {
+  font-size: 11px;
+  color: var(--fg2);
+  text-align: center;
+  padding: 0 8px 6px;
+}
+
+/* Mode album genealogique : la sidebar tree de gauche est inutile,
+   la navigation passe par les cartes de l'arbre + bouton "Arbre" topbar. */
+body.geneal-mode .layout { grid-template-columns: 1fr; }
+body.geneal-mode .sidebar { display: none; }
+
+/* Controle S/M/L au-dessus de l'arbre genealogique */
+.geneal-tree-controls {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 4px 0 12px 0;
+}
+
+/* En vue arbre genealogique : pas d'entete d'album (titre, mini-cover,
+   boutons S/M/L et layout sont remplaces par les controles propres a l'arbre). */
+body.geneal-tree-view .album-header { display: none; }
+
+/* === Mode edition de l'arbre (engrenage actif en vue arbre) === */
+/* Cartes draggables : curseur "grab" + contour pointille en survol. */
+.geneal-card.editing {
+  cursor: grab;
+  user-select: none;
+}
+.geneal-card.editing:active { cursor: grabbing; }
+.geneal-card.editing.dragging { opacity: 0.4; }
+.geneal-card.editing:hover { outline: 2px dashed var(--accent, #4a9eff); outline-offset: 2px; }
+
+/* Spacer : case vide en pointille, drop zone. */
+.geneal-spacer {
+  width: 100%;
+  height: 100%;
+  border: 2px dashed var(--fg3, #777);
+  border-radius: 8px;
+  box-sizing: border-box;
+  position: relative;
+  background: rgba(255,255,255,0.02);
+}
+.geneal-spacer-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg3, #333);
+  color: var(--fg2, #aaa);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  padding: 0;
+}
+.geneal-spacer-remove:hover { background: var(--danger, #c33); color: #fff; }
+
+/* Hint + bouton reinitialiser dans la barre de controle. */
+.geneal-edit-hint {
+  color: var(--fg2, #aaa);
+  font-size: 13px;
+  margin-left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.geneal-reset-layout {
+  margin-left: 8px;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+/* Bouton "+" overlay dans les gaps (mode edition) : discret pour ne pas
+   masquer le rendu, devient bleu et plus visible au survol. */
+.geneal-add-spacer {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--bg2, #1a1a1a);
+  border-radius: 50%;
+  background: var(--bg3, #333);
+  color: var(--fg2, #aaa);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  padding: 0;
+  opacity: 0.4;
+  transition: opacity 0.15s, transform 0.15s, background 0.15s, color 0.15s;
+}
+.geneal-add-spacer:hover {
+  opacity: 1;
+  transform: scale(1.2);
+  background: var(--accent, #4a9eff);
+  color: #fff;
+  border-color: var(--accent, #4a9eff);
+}
+
+/* Boutons "retour a l'arbre genealogique" en zone navigation (gauche du
+   titre). Plus prominents que les liens topbar standards. */
+button.btn-geneal-back {
+  color: var(--fg);
+  font-size: 16px;
+  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* L'attribut [hidden] du HTML ne fait que poser display:none via le
+   user-agent stylesheet, ecrase par notre display:inline-flex. On le
+   restitue explicitement pour eviter le flash au chargement. */
+button.btn-geneal-back[hidden] { display: none; }
+button.btn-geneal-back i + i { margin-left: -2px; font-size: 12px; }
+button.btn-geneal-back:hover { color: var(--accent); background: var(--bg3); border-radius: 4px; }
+
+/* Tooltip : chips IPTC qui matchent une personne ont un fond doré (pour
+   les distinguer des kw libres) et affichent l'age au moment de la photo. */
+.tt-iptc .tt-iptc-person { background: rgba(245,180,0,0.2); color: var(--gold, #f5b400); font-weight: 500; }
+.tt-iptc .tt-iptc-age { font-weight: normal; color: #000000; margin-left: 2px; }
+
+/* ---- Raccourci video : navigateur de fichiers du NAS ---- */
+#vlink-dlg { max-width: 640px; width: 92%; top: 6vh; transform: translateX(-50%);
+             max-height: 88vh; }
+/* display conditionne a [open] : sinon la modale reste visible apres close()
+   (surcharge la regle UA "dialog:not([open]){display:none}"). */
+#vlink-dlg[open] { display: flex; flex-direction: column; }
+.vlink-target { color: var(--accent); font-weight: 500; }
+.vlink-crumb { font-size: 13px; color: var(--fg2); margin: 0 0 8px;
+               word-break: break-word; }
+.vlink-crumb a { cursor: pointer; }
+.vlink-crumb .sep { color: var(--fg3); margin: 0 4px; }
+.vlink-list { flex: 1; overflow-y: auto; border: 1px solid var(--border);
+              border-radius: 4px; background: var(--bg); min-height: 200px;
+              max-height: 55vh; }
+.vlink-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+             border-bottom: 1px solid var(--border); font-size: 14px; }
+.vlink-row:last-child { border-bottom: none; }
+.vlink-row i { width: 18px; text-align: center; color: var(--accent); }
+.vlink-row.dir { cursor: pointer; }
+.vlink-row.dir:hover { background: var(--bg3); }
+.vlink-row.vid label { display: flex; align-items: center; gap: 10px; flex: 1;
+                       cursor: pointer; }
+.vlink-row .vlink-size { margin-left: auto; color: var(--fg3); font-size: 12px;
+                         white-space: nowrap; }
+.vlink-row.done { opacity: .5; }
+.vlink-row .vlink-tag { margin-left: auto; color: var(--fg3); font-size: 12px; }
+.vlink-empty { padding: 16px; color: var(--fg3); font-size: 13px; text-align: center; }

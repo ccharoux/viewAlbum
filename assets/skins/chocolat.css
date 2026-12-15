@@ -1,0 +1,14 @@
+/* viewAlbum skin: sepia dark (warm dark with sepia accents) */
+:root {
+  --bg:     #1f1812;
+  --bg2:    #2a2118;
+  --bg3:    #382c1f;
+  --fg:     #e6d4b8;
+  --fg2:    #b39b78;
+  --fg3:    #826a4d;
+  --accent: #d99957;
+  --danger: #d96b4f;
+  --ok:     #9eb86c;
+  --gold:   #e8b056;
+  --border: #4a3a2a;
+}
