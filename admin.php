@@ -9,6 +9,63 @@ require __DIR__ . '/bootstrap.php';
 // ce qui n'a aucun sens dans l'UI d'admin (notamment Genealogie).
 unset($_SESSION['test_mode']);
 
+// ---------------------------------------------------------------------------
+// Premier lancement : aucun mot de passe super-admin -> on le fait choisir.
+// ---------------------------------------------------------------------------
+if (super_pass_missing()) {
+    $setupErr = '';
+    if (isset($_POST['new_pass'])) {
+        $p1 = (string)$_POST['new_pass'];
+        $p2 = (string)($_POST['new_pass2'] ?? '');
+        if (strlen($p1) < 8) {
+            $setupErr = 'Le mot de passe doit faire au moins 8 caract&egrave;res.';
+        } elseif (strlen($p1) > 64) {
+            $setupErr = 'Le mot de passe doit faire au plus 64 caract&egrave;res.';
+        } elseif ($p1 !== $p2) {
+            $setupErr = 'Les deux mots de passe sont diff&eacute;rents.';
+        } else {
+            $_global['super_admin_pass'] = password_hash($p1, PASSWORD_DEFAULT);
+            if (write_php_config("$BASE_DIR/config/global.php", $_global)) {
+                session_regenerate_id(true);
+                $_SESSION['super'] = true;
+                $_SESSION['ever_super'] = true;
+                header('Location: admin.php', true, 303);
+                exit;
+            }
+            $setupErr = 'Impossible d\'enregistrer config/global.php : le dossier config/ '
+                      . 'doit &ecirc;tre accessible en &eacute;criture par le serveur web.';
+        }
+    }
+    header('Content-Type: text/html; charset=iso-8859-1');
+    ?><!doctype html>
+<html lang="fr">
+<head>
+<meta charset="iso-8859-1">
+<title>viewAlbum - premier lancement</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/jpg" href="favicon.jpg">
+<link rel="stylesheet" href="assets/admin.css?v=<?=filemtime(__DIR__.'/assets/admin.css')?>">
+</head>
+<body class="login-page">
+<form method="post" class="login-box">
+  <h1>Bienvenue dans viewAlbum</h1>
+  <p>Choisissez le mot de passe <strong>super-admin</strong>.
+     Il donne acc&egrave;s &agrave; toutes les photos et &agrave; cette page d'administration.</p>
+  <input type="password" name="new_pass" placeholder="Mot de passe (8 caract&egrave;res minimum)"
+         minlength="8" maxlength="64" autocomplete="new-password" required autofocus>
+  <input type="password" name="new_pass2" placeholder="Retapez le mot de passe"
+         minlength="8" maxlength="64" autocomplete="new-password" required>
+  <button type="submit">Enregistrer</button>
+  <?php if ($setupErr !== ''): ?>
+    <p class="err"><?= $setupErr ?></p>
+  <?php endif; ?>
+</form>
+</body>
+</html>
+    <?php
+    exit;
+}
+
 $superAccess = $_super || !empty($_SESSION['ever_super']);
 if (!$superAccess) {
     // Login form

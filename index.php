@@ -31,6 +31,12 @@ if (isset($_GET['logout'])) {
 
 $G = current_group();
 
+// ---------- Premier lancement : direction admin.php ----------
+if ($_gr === '' && super_pass_missing()) {
+    header('Location: admin.php', true, 303);
+    exit;
+}
+
 // ---------- Login form (when no auth) ----------
 if ($_gr === '') {
     header('Content-Type: text/html; charset=iso-8859-1');

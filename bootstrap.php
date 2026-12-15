@@ -33,8 +33,11 @@ $ALBUMS_DIR = $BASE_DIR . '/albums';
 // pour les gros albums (30k+ photos). Voir db.php pour le schema et l'API.
 require_once __DIR__ . '/db.php';
 
-$_global = load_config('global');
-$_groups = load_config('groups');
+// Premier lancement : global.php et groups.php sont crees automatiquement
+// (reglages par defaut, aucun groupe, pas encore de mot de passe super-admin).
+// admin.php demande alors de choisir ce mot de passe (voir super_pass_missing).
+$_global = load_config('global', default_global_config(), true);
+$_groups = load_config('groups', [], true);
 $_collections = load_config('collections', []);
 $_notes  = load_config('notes', []);
 // Couvertures : map dir -> filename (relatif au dir). Permet de designer
@@ -48,15 +51,60 @@ $_notes_dirty = false;
 $_geneal = load_config('genealogy', ['persons' => [], 'relations' => [], 'keywords' => []]);
 $_geneal_dirty = false;
 
-function load_config($name, $default = null) {
+// $create = true : si le fichier manque, il est cree avec $default.
+function load_config($name, $default = null, $create = false) {
     global $BASE_DIR;
     $f = "$BASE_DIR/config/$name.php";
     if (!is_file($f)) {
+        if ($create && $default !== null) {
+            ensure_config_dir();
+            if (!write_php_config($f, $default)) {
+                bail_html("Impossible de creer config/$name.php : le dossier config/ "
+                        . "doit etre accessible en ecriture par le serveur web.");
+            }
+            return $default;
+        }
         if ($default !== null) return $default;
-        bail_html("Missing config/$name.php. Run migrate.php first.");
+        bail_html("Missing config/$name.php.");
     }
     $data = require $f;
     return is_array($data) ? $data : ($default !== null ? $default : []);
+}
+
+// Reglages generaux d'une installation neuve (modifiables ensuite dans
+// admin.php, onglet General). Mot de passe super-admin vide = premier
+// lancement : admin.php le fait choisir.
+function default_global_config() {
+    return [
+        'super_admin_pass' => '',
+        'mail'             => '',
+        'video_ext'        => ['.MP4', '.MOV', '.M4V', '.AVI', '.MKV', '.MTS', '.3GP'],
+        'thumb_widths'     => [240, 400, 600, 1600],
+        'default_opts'     => [],
+        'birthdays'        => [],
+        'upload_max_w'     => 1200,
+        'upload_max_h'     => 1000,
+    ];
+}
+
+// Cree config/ si besoin, avec un .htaccess qui en interdit l'acces depuis
+// le web (le dossier contient les mots de passe).
+function ensure_config_dir() {
+    global $BASE_DIR;
+    $dir = "$BASE_DIR/config";
+    if (!is_dir($dir) && !@mkdir($dir, 0777, true)) {
+        bail_html("Impossible de creer le dossier config/ : le dossier de viewAlbum "
+                . "doit etre accessible en ecriture par le serveur web.");
+    }
+    if (!is_file("$dir/.htaccess")) {
+        @file_put_contents("$dir/.htaccess", "Require all denied\n");
+    }
+}
+
+// Vrai tant qu'aucun mot de passe super-admin n'a ete choisi (installation neuve).
+function super_pass_missing() {
+    global $_global;
+    return (string)($_global['super_admin_pass'] ?? '') === '';
 }
 
 function bail_html($msg) {

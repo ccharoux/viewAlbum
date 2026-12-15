@@ -1,7 +1,7 @@
 # viewAlbum
 
 Affichez facilement vos photos de famille sur votre propre serveur web.
-Chaque groupe (famille, amis...) a son mot de passe et ne voit que ses albums.
+Chaque branche de la famille a son mot de passe et ne voit que ses albums.
 
 ## Prérequis
 
@@ -11,30 +11,88 @@ Chaque groupe (famille, amis...) a son mot de passe et ne voit que ses albums.
 
 ## Installation
 
-1. Téléchargez le code (bouton **Code → Download ZIP** ou la dernière release)
-   et copiez-le dans un dossier de votre serveur web.
-2. Créez à côté les dossiers suivants, accessibles en écriture par le serveur :
-   - `albums/` : vos photos, rangées en sous-dossiers (un dossier par album) ;
-   - `cache/` : miniatures et index, créés automatiquement ;
-   - `config/` : la configuration.
-3. Copiez les fichiers de `config.example/` dans `config/` :
-   - `global.php` et `groups.php` sont **obligatoires** ;
-   - `collections.php` est facultatif.
-4. Ouvrez `config/global.php` et remplacez `changez-moi` par votre mot de passe
-   super-admin. Il sera chiffré automatiquement à la première connexion.
-5. Ouvrez `config/groups.php` et décrivez vos groupes : un mot de passe
-   différent par groupe, et la liste des dossiers de `albums/` qu'il peut voir.
-6. Ouvrez le site dans votre navigateur et connectez-vous avec le mot de passe
-   super-admin. La page `admin.php` permet ensuite de gérer les groupes
-   et les réglages sans modifier les fichiers à la main.
+1. Téléchargez le code (la dernière release, ou **Code → Download ZIP**)
+   et copiez-le dans un dossier `viewAlbum/` de votre serveur web.
+2. Le dossier `viewAlbum/` doit être accessible en écriture par le serveur web :
+   viewAlbum y crée lui-même `config/` (réglages et mots de passe)
+   et `cache/` (miniatures et index).
+3. Créez le dossier `viewAlbum/albums/` et rangez-y vos photos
+   (voir « Ranger les photos » ci-dessous).
+4. Ouvrez `viewAlbum/admin.php` dans votre navigateur. Au premier lancement,
+   viewAlbum crée sa configuration et vous demande de choisir le mot de passe
+   **super-admin**. Faites-le aussitôt l'installation terminée : tant qu'il
+   n'est pas choisi, la première personne qui ouvre `admin.php` peut le faire.
+5. Déclarez ensuite la famille et créez les groupes dans `admin.php`
+   (voir « Déclarer la famille » ci-dessous).
+
+## Ranger les photos
+
+Toutes les photos se trouvent dans le dossier `albums/` de viewAlbum
+(ce peut être un lien vers un autre disque).
+
+### Un dossier par personne
+
+Créez un dossier de famille, puis **un dossier par personne**, tous au même
+niveau. Les couples et les enfants ne sont **pas** emboîtés : les liens de
+parenté se déclarent ensuite dans l'administration.
+
+```
+albums/
+└── Famille/
+    ├── Louis/              ← couple ancêtre
+    ├── Jeanne/             ←
+    ├── Paul/               ← leurs enfants, avec leurs conjoints
+    ├── Claire/
+    ├── Marc/
+    ├── Sophie/
+    ├── Lucie/              ← petits-enfants
+    └── Hugo/
+```
+
+Dans le dossier d'une personne, rangez les photos comme vous voulez :
+directement, ou dans des sous-dossiers par période ou par thème.
+
+```
+albums/Famille/Jeanne/
+├── Enfance/
+├── Mariage/
+├── 1980-1989/
+├── 2010/
+└── 2011/
+```
+
+Astuces :
+- les `_` d'un nom de dossier s'affichent comme des espaces (`Jean_Pierre` → « Jean Pierre ») ;
+- un préfixe `01:`, `02:`… au début d'un nom fixe l'ordre d'affichage ;
+- une photo où apparaissent plusieurs personnes n'est rangée qu'une fois.
+  Ajoutez-lui le mot-clé IPTC des autres personnes pour qu'elle apparaisse aussi chez elles.
+
+### Déclarer la famille dans `admin.php`
+
+1. Ouvrez `viewAlbum/admin.php` et connectez-vous en super-admin.
+2. Onglet **Généalogie** : pour chaque dossier de personne, indiquez le nom,
+   les dates de naissance et de décès, et les relations
+   (parents, enfants, conjoints, séparations).
+3. Onglet **Paramètres d'albums** : créez un groupe par branche de la famille, avec son
+   mot de passe, et cochez **Arbre généalogique**. Dans la liste des personnes,
+   cliquez une fois sur chacun des deux membres du **couple ancêtre** de cette
+   branche (« tête d'arbre »). Un deuxième clic rend une personne « interdite »,
+   un troisième la remet en neutre.
+
+Les membres du groupe voient alors les dossiers du couple ancêtre, de ses
+enfants et de leurs conjoints, des petits-enfants, et ainsi de suite.
+Ils ne voient pas les ascendants du couple ancêtre.
+Les personnes « interdites » sont exclues, avec leur descendance.
 
 ## Sécurité
 
-- Ne publiez jamais votre dossier `config/` : il contient les mots de passe.
+- Ne publiez jamais le dossier `config/` : il contient les mots de passe.
 - Les mots de passe des groupes sont stockés en clair dans `config/groups.php` :
   choisissez-en des différents de vos autres mots de passe.
-- Empêchez l'accès direct aux dossiers `config/` et `cache/` depuis le web
-  (par exemple avec un fichier `.htaccess` contenant `Require all denied`).
+- viewAlbum place un fichier `.htaccess` (`Require all denied`) dans `config/`
+  pour en interdire l'accès depuis le web (serveurs Apache). Faites de même pour
+  `cache/`, et sur un autre serveur web (nginx...), bloquez ces deux dossiers
+  dans sa configuration.
 
 ## Licence
 

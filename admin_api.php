@@ -454,7 +454,7 @@ function normalize_opts($o) {
         'border_color'     => preg_match('/^#[0-9a-fA-F]{3,8}$/', (string)($o['border_color'] ?? '')) ? $o['border_color'] : '#FFFFFF',
         'border_radius'    => clamp_int($o['border_radius'] ?? 4, 0, 40),
         'thumb_max'   => clamp_int($o['thumb_max'] ?? 240, 80, 600),
-        'layout'      => in_array($o['layout'] ?? 'masonry', ['masonry','justified','square'], true) ? $o['layout'] : 'masonry',
+        'layout'      => in_array($o['layout'] ?? 'masonry', ['masonry','justified','square'], true) ? ($o['layout'] ?? 'masonry') : 'masonry',
         'skin'        => preg_replace('/[^a-z0-9_\-]/i', '', (string)($o['skin'] ?? 'dark')) ?: 'dark',
         'timeline'    => (bool)($o['timeline']  ?? false),
         'map'         => (bool)($o['map']       ?? false),
