@@ -1,7 +1,24 @@
 # viewAlbum
 
+> **English summary** — viewAlbum is a self-hosted PHP web app to share your
+> family photos. Each branch of the family gets its own password and only sees
+> its own albums, based on a family tree (one folder per person). It supports
+> videos (ffmpeg), EXIF/IPTC metadata, people's ages on photos, share links
+> and 8 themes.
+>
+> **The interface is in French only.** Requirements: PHP 7.4+ with pdo_sqlite,
+> gd, exif and mbstring (ffmpeg optional). To install, copy the code to your
+> web server, put your photos in `albums/` (or set their folder later in
+> *Général → Dossier des photos*), then open `admin.php` to choose the
+> super-admin password. MIT licensed.
+
 Affichez facilement vos photos de famille sur votre propre serveur web.
 Chaque branche de la famille a son mot de passe et ne voit que ses albums.
+
+📖 **[Guide visuel de tous les boutons](https://ccharoux.github.io/viewAlbum/)**
+(la même aide que le bouton ❓ de viewAlbum).
+
+[![Aperçu du guide des boutons de viewAlbum](docs/aide-apercu.png)](https://ccharoux.github.io/viewAlbum/)
 
 ## Prérequis
 
