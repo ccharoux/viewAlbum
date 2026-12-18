@@ -1184,6 +1184,7 @@ async function bulkExifDate() {
   $('#exif-iptc-new').value = '';
   // Case "Renommer selon la date" : DECOCHEE par defaut a chaque ouverture.
   if ($('#exif-rename')) $('#exif-rename').checked = false;
+  if ($('#exif-resize')) $('#exif-resize').checked = false;
   // Mode mono / multi : ne pilote plus que la date/commentaire (pre-remplis +
   // boutons "Affecter" caches en mono). Les sections IPTC sont identiques.
   $('#exif-date-dlg').classList.toggle('exif-mono', !multi);
@@ -1480,8 +1481,12 @@ async function doBulkExifDate() {
     }
   }
 
+  // Redimensionnement (case cochee) : action a part entiere.
+  const resizeEl = $('#exif-resize');
+  const doResize = !!(resizeEl && resizeEl.checked);
+
   // Skip si rien a faire.
-  if (!date && !clearDate && commentToSend === null && !clearComment && !iptcAdd.length && !iptcRemove.length) {
+  if (!doResize && !date && !clearDate && commentToSend === null && !clearComment && !iptcAdd.length && !iptcRemove.length) {
     flashToast('Aucun changement', 1500);
     dlg.close();
     return;
@@ -1493,6 +1498,7 @@ async function doBulkExifDate() {
   // la case cochee.
   const renameEl = $('#exif-rename');
   if (date && renameEl && renameEl.checked) payload.renameFile = true;
+  if (doResize) payload.resize = true;
   if (clearDate)    payload.clearDate    = true;
   if (clearComment) payload.clearComment = true;
   if (commentToSend !== null) payload.comment = commentToSend;
@@ -1515,7 +1521,7 @@ async function doBulkExifDate() {
     const j = await r.json();
     if (!r.ok || j.error) throw new Error(j.error || 'failed');
     wait.remove();
-    flashToast(j.updated + ' photo(s) ' + (j.exiftool ? '(EXIF)' : '(mtime seul)') + (j.renamed ? ' / ' + j.renamed + ' renomm\xE9e(s)' : '') + (j.errors.length ? ' / ' + j.errors.length + ' erreurs' : ''));
+    flashToast(j.updated + ' photo(s) ' + (j.exiftool ? '(EXIF)' : '(mtime seul)') + (j.renamed ? ' / ' + j.renamed + ' renomm\xE9e(s)' : '') + (j.resized ? ' / ' + j.resized + ' redimensionn\xE9e(s)' : '') + (j.errors.length ? ' / ' + j.errors.length + ' erreurs' : ''));
     // Invalidate les caches locaux : la liste des kw IPTC de l'album et les
     // metadonnees photo (sinon le panneau Filtre et les tooltips utilisent
     // d'anciennes valeurs jusqu'a un F5).

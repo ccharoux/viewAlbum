@@ -381,13 +381,16 @@ header('Content-Type: text/html; charset=iso-8859-1');
 
     <fieldset>
       <legend>Upload</legend>
-      <label>Hauteur max (px)
+      <label>Taille max (px)
         <input type="number" name="upload_max_h" min="100" max="8000" step="10" value="1000">
       </label>
       <p class="hint">
-        Les photos upload&eacute;es plus hautes que cette valeur sont r&eacute;duites
-        automatiquement. La largeur suit le ratio (pano 16000x3780 -&gt; 4234x1000).
-        Les photos d&eacute;j&agrave; assez courtes ne sont pas touch&eacute;es.
+        Le plus grand c&ocirc;t&eacute; des photos (largeur ou hauteur) est ramen&eacute;
+        &agrave; cette valeur, l'autre suit les proportions. Avec 1030 : paysage
+        4000x3000 -&gt; 1030x773, portrait 3000x4000 -&gt; 773x1030.
+        S'applique &agrave; l'envoi, &agrave; la r&eacute;indexation et au bouton
+        de correction de l'onglet Base de donn&eacute;es. Les photos d&eacute;j&agrave;
+        assez petites ne sont pas touch&eacute;es.
       </p>
     </fieldset>
 

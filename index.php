@@ -345,6 +345,12 @@ header('Content-Type: text/html; charset=iso-8859-1');
       Renommer le fichier selon la date
     </label>
   </div>
+  <div class="exif-row exif-rename-row">
+    <label class="exif-rename-lbl">
+      <input type="checkbox" id="exif-resize">
+      Redimensionner &agrave; <?= (int)($_global['upload_max_h'] ?? 1000) ?> px (plus grand c&ocirc;t&eacute;)
+    </label>
+  </div>
   <div class="exif-row">
     <label>Commentaire
       <input type="text" id="exif-comment-input" maxlength="255" placeholder="Texte libre (UserComment)">
