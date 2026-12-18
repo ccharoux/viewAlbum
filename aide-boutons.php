@@ -298,7 +298,7 @@ $v = htmlspecialchars($VA_VERSION, ENT_QUOTES, 'UTF-8');
     <div class="card admin"><div class="top"><span class="badge"><i class="fa-solid fa-star"></i></span><h3>Noter</h3></div>
       <p>Donne une note (&eacute;toiles) aux photos s&eacute;lectionn&eacute;es.</p></div>
     <div class="card admin"><div class="top"><span class="badge"><i class="fa-solid fa-pen-to-square"></i></span><h3>EXIF</h3></div>
-      <p>Modifie la date de prise de vue, le commentaire et les mots-cl&eacute;s IPTC des photos s&eacute;lectionn&eacute;es.</p></div>
+      <p>Modifie la date de prise de vue, le commentaire et les mots-cl&eacute;s IPTC des photos s&eacute;lectionn&eacute;es. Avec <em>Renommer le fichier selon la date</em>, la photo prend le nom <em style="white-space:nowrap">AAAA-MM-JJ HH-MM-SS</em> (ex.&nbsp;<span style="white-space:nowrap">2026-12-08 14-12-12.jpg</span>), quel que soit l'ancien nom&nbsp;; si plusieurs photos ont la m&ecirc;me date, elles re&ccedil;oivent -2, -3&hellip; Pour une photo sans date EXIF (WhatsApp, scan&hellip;), la date n'est &eacute;crite dans le fichier que si exiftool est install&eacute; sur le serveur.</p></div>
     <div class="card admin"><div class="top"><span class="badge"><i class="fa-solid fa-folder-tree"></i></span><h3>D&eacute;placer / Copier</h3></div>
       <p>Range les photos s&eacute;lectionn&eacute;es dans un autre dossier (d&eacute;placement ou copie).</p></div>
     <div class="card admin"><div class="top"><span class="badge"><i class="fa-solid fa-trash"></i></span><h3>Supprimer</h3></div>
@@ -365,7 +365,7 @@ $v = htmlspecialchars($VA_VERSION, ENT_QUOTES, 'UTF-8');
     <b>Bon &agrave; savoir.</b> Les cartes &agrave; liser&eacute; orange concernent l'administration : elles ne sont visibles qu'apr&egrave;s avoir d&eacute;verrouill&eacute; le <i class="fa-solid fa-lock"></i> mode admin. En visite simple, seuls les boutons de consultation apparaissent, selon les options choisies pour l'album.
   </div>
 
-  <footer>viewAlbum v<?=$v?> &mdash; aide mise &agrave; jour le 24/10/2026</footer>
+  <footer>viewAlbum v<?=$v?> &mdash; aide mise &agrave; jour le 18/12/2026</footer>
 
 </div>
 </body>
