@@ -68,6 +68,7 @@ switch ($_GET['action'] ?? '') {
     case 'geneal_layout_save':    action_geneal_layout_save();    break;
     case 'collection':   action_collection();   break;
     case 'search_kw':    action_search_kw();    break;
+    case 'share_create': action_share_create(); break;
     default:             api_error('unknown action', 404);
 }
 
@@ -2248,6 +2249,83 @@ function action_set_exif_date() {
         'exiftool' => $exifApplied,
         'renamed'  => $renamed,
     ]);
+}
+
+
+// Partage d'une selection filtree (bouton "Partager" du filtre) : enregistre
+// la liste des fichiers dans cache/shares (valable SHARE_TTL = 30 jours) et
+// renvoie un jeton. Le destinataire ouvre share.php?s=<jeton>, qui n'affiche
+// que ces fichiers. Seuls les fichiers que la session a le droit de voir sont
+// retenus : ceux de son groupe, ou toute la base si la grille venait d'une
+// recherche "toute la base" (all) et que le groupe n'est pas verrouille sur
+// son album (opts.filter_album_only), comme pour la recherche elle-meme.
+function action_share_create() {
+    global $BASE_DIR;
+    require_auth();
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') api_error('POST required', 405);
+    $body  = read_json_body_simple();
+    $files = is_array($body['files'] ?? null) ? $body['files'] : [];
+    $title = trim(preg_replace('/[\x00-\x1F]+/', ' ', (string)($body['title'] ?? '')));
+    if (function_exists('mb_substr')) $title = mb_substr($title, 0, 120, 'UTF-8');
+    else                              $title = substr($title, 0, 120);
+    $allDb = !empty($body['all']) && !get_opt('filter_album_only', false);
+    if (count($files) > 5000) api_error('trop de fichiers (5000 max)');
+
+    $db = db_get();
+    $st = $db ? $db->prepare("SELECT width, height, disp_w, disp_h, ts, is_video
+                              FROM photo WHERE path=?") : null;
+    $items = []; $seen = [];
+    foreach ($files as $f) {
+        $f = safe_path((string)$f);
+        if (!$f || isset($seen[$f]) || !is_file("$BASE_DIR/$f")) continue;
+        if (!(is_image($f) || is_video($f))) continue;
+        if (!$allDb && !verif_droits(dirname($f))) continue;
+        $seen[$f] = true;
+        $it = ['f' => $f, 'n' => basename($f), 'v' => is_video($f) ? 1 : 0,
+               'w' => 0, 'h' => 0, 'ts' => 0];
+        if ($st) {
+            $st->execute([$f]);
+            $r = $st->fetch(PDO::FETCH_ASSOC);
+            if ($r) {
+                $it['w']  = (int)($r['disp_w'] ?: $r['width']);
+                $it['h']  = (int)($r['disp_h'] ?: $r['height']);
+                $it['ts'] = (int)$r['ts'];
+                if (!empty($r['is_video'])) $it['v'] = 1;
+            }
+        }
+        if (!$it['ts']) $it['ts'] = (int)@filemtime("$BASE_DIR/$f");
+        $items[] = $it;
+    }
+    if (!$items) api_error('aucun fichier partageable (droits ?)', 403);
+
+    $dir = share_dir();
+    if (!is_dir($dir) && !@mkdir($dir, 0777, true)) api_error('cannot create cache/shares', 500);
+    // Menage : supprime les partages expires.
+    foreach ((@glob("$dir/*.json") ?: []) as $old) {
+        $o = @json_decode((string)@file_get_contents($old), true);
+        if (is_array($o) && (int)($o['expires'] ?? 0) < time()) @unlink($old);
+    }
+    $token   = bin2hex(random_bytes(12));   // 24 caracteres hexa (cf. share_load)
+    $expires = time() + SHARE_TTL;
+    // Infos visibles par le destinataire : celles de l'info-bulle du groupe.
+    $opts = share_view_opts([
+        'tt_date' => get_opt('tt_date', get_opt('show_date', true)),
+        'tt_age'  => get_opt('tt_age',  get_opt('show_age', true)),
+        'tt_iptc' => get_opt('tt_iptc', false),
+        'map'     => get_opt('map', false),
+    ]);
+    $S = [
+        'title'   => $title,
+        'created' => time(),
+        'expires' => $expires,
+        'opts'    => $opts,
+        'items'   => $items,
+    ];
+    $json = json_encode($S, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    if ($json === false || @file_put_contents("$dir/" . share_filename($token, $title, $expires), $json) === false) {
+        api_error('cannot write share', 500);
+    }
+    api_send(['ok' => true, 'token' => $token, 'count' => count($items), 'expires' => $expires]);
 }
 
 
