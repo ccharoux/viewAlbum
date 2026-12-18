@@ -226,6 +226,7 @@ function admin_global() {
         'birthdays'        => $_global['birthdays']        ?? [],
         'upload_max_w'     => (int)($_global['upload_max_w'] ?? 1200),
         'upload_max_h'     => (int)($_global['upload_max_h'] ?? 1000),
+        'resize_mode'      => (($_global['resize_mode'] ?? 'height') === 'longest') ? 'longest' : 'height',
         'albums_dir'       => albums_dir_current(),
     ]);
 }
@@ -337,6 +338,7 @@ function admin_global_save() {
         'birthdays'        => $birthdays,
         'upload_max_w'     => clamp_int($g['upload_max_w'] ?? 1200, 100, 8000),
         'upload_max_h'     => clamp_int($g['upload_max_h'] ?? 1000, 100, 8000),
+        'resize_mode'      => (($g['resize_mode'] ?? 'height') === 'longest') ? 'longest' : 'height',
     ];
     // Dossier des photos d'abord : en cas d'erreur, rien n'est enregistre.
     $albumsMsg = array_key_exists('albums_dir', $g) ? albums_dir_set($g['albums_dir']) : '';

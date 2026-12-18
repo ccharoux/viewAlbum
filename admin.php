@@ -381,16 +381,27 @@ header('Content-Type: text/html; charset=iso-8859-1');
 
     <fieldset>
       <legend>Upload</legend>
+      <label>Redimensionner selon
+        <select name="resize_mode">
+          <option value="height">la hauteur (par d&eacute;faut)</option>
+          <option value="longest">le plus grand c&ocirc;t&eacute;</option>
+        </select>
+      </label>
       <label>Taille max (px)
         <input type="number" name="upload_max_h" min="100" max="8000" step="10" value="1000">
       </label>
       <p class="hint">
-        Le plus grand c&ocirc;t&eacute; des photos (largeur ou hauteur) est ramen&eacute;
-        &agrave; cette valeur, l'autre suit les proportions. Avec 1030 : paysage
-        4000x3000 -&gt; 1030x773, portrait 3000x4000 -&gt; 773x1030.
-        S'applique &agrave; l'envoi, &agrave; la r&eacute;indexation et au bouton
-        de correction de l'onglet Base de donn&eacute;es. Les photos d&eacute;j&agrave;
-        assez petites ne sont pas touch&eacute;es.
+        <b>La hauteur</b> : seule la hauteur est limit&eacute;e, la largeur suit
+        les proportions (id&eacute;al pour les grands &eacute;crans). Avec 1030 :
+        paysage 4000x3000 -&gt; 1373x1030, portrait 3000x4000 -&gt; 773x1030.<br>
+        <b>Le plus grand c&ocirc;t&eacute;</b> : la largeur ou la hauteur, la plus
+        grande des deux, est ramen&eacute;e &agrave; cette valeur. Avec 1030 :
+        paysage 4000x3000 -&gt; 1030x773, portrait 3000x4000 -&gt; 773x1030.<br>
+        S'applique &agrave; l'envoi, &agrave; l'ouverture d'un album contenant de
+        nouvelles photos (d&eacute;pos&eacute;es par l'explorateur, FTP...), &agrave;
+        la r&eacute;indexation et au bouton de correction de l'onglet Base de
+        donn&eacute;es. Les photos d&eacute;j&agrave; assez petites ne sont pas
+        touch&eacute;es. Le redimensionnement est d&eacute;finitif.
       </p>
     </fieldset>
 

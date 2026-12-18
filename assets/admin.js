@@ -159,6 +159,7 @@ async function loadGlobal() {
     f.elements['video_ext'].value = (g.video_ext || []).join(' ');
     if (f.elements['upload_max_w']) f.elements['upload_max_w'].value = String(g.upload_max_w ?? 1200);
     f.elements['upload_max_h'].value = String(g.upload_max_h ?? 1000);
+    if (f.elements['resize_mode']) f.elements['resize_mode'].value = (g.resize_mode === 'longest') ? 'longest' : 'height';
     const o = g.default_opts || {};
     f.elements['default_opts.sort'].value = o.sort || 'ASC';
     f.elements['default_opts.note_min'].value = String(o.note_min ?? 0);
@@ -201,6 +202,7 @@ async function saveGlobal(ev) {
     albums_dir: f.elements['albums_dir'] ? f.elements['albums_dir'].value : '',
     video_ext: f.elements['video_ext'].value.split(/[\s,]+/).filter(Boolean),
     upload_max_h: parseInt(f.elements['upload_max_h'].value, 10) || 1000,
+    resize_mode: (f.elements['resize_mode'] && f.elements['resize_mode'].value === 'longest') ? 'longest' : 'height',
     default_opts: {
       sort: f.elements['default_opts.sort'].value,
       note_min: parseInt(f.elements['default_opts.note_min'].value, 10) || 0,

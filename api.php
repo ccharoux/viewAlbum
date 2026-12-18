@@ -136,7 +136,8 @@ function effective_sort() {
     return $admin;
 }
 
-// Detecte les photos dont le plus grand cote depasse upload_max_h. Renvoie
+// Detecte les photos qui depassent upload_max_h (hauteur ou plus grand cote
+// selon resize_mode). Renvoie
 // le compte et l'image la plus grosse (pour donner une idee a l'admin).
 function action_admin_resize_scan() {
     global $_super, $_global;
@@ -146,11 +147,11 @@ function action_admin_resize_scan() {
     if (!$db) api_error('SQLite indispo', 500);
 
     $maxH = (int)($_global['upload_max_h'] ?? 1000);
-    // Detection : (a) plus grand cote d'affichage > maxH (a reduire) OU (b) orientation
+    // Detection : (a) hauteur ou plus grand cote d'affichage > maxH (a reduire) OU (b) orientation
     // EXIF != 1 (a "baker" dans les pixels). maybe_resize fait les deux dans
     // la meme passe.
     $whereDetect = "is_video=0 AND is_document=0 AND (
-        (MAX(COALESCE(disp_w,0), COALESCE(disp_h,0)) > CAST(? AS INTEGER))
+        (" . resize_too_big_sql() . ")
         OR (orientation IS NOT NULL AND orientation > 1)
     )";
 
@@ -160,10 +161,10 @@ function action_admin_resize_scan() {
 
     // Compteurs detailles pour informer l'utilisateur.
     $stBoth = $db->prepare("SELECT
-        SUM(CASE WHEN MAX(COALESCE(disp_w,0), COALESCE(disp_h,0)) > CAST(? AS INTEGER) THEN 1 ELSE 0 END) AS too_big,
+        SUM(CASE WHEN " . resize_too_big_sql() . " THEN 1 ELSE 0 END) AS too_big,
         SUM(CASE WHEN orientation > 1 THEN 1 ELSE 0 END) AS rotated
         FROM photo WHERE is_video=0 AND is_document=0
-          AND ((MAX(COALESCE(disp_w,0), COALESCE(disp_h,0)) > CAST(? AS INTEGER)) OR (orientation > 1))");
+          AND ((" . resize_too_big_sql() . ") OR (orientation > 1))");
     $stBoth->execute([$maxH, $maxH]);
     $details = $stBoth->fetch(PDO::FETCH_ASSOC) ?: ['too_big' => 0, 'rotated' => 0];
 
@@ -201,7 +202,7 @@ function action_admin_resize_chunk() {
 
     // Meme detection que scan : trop grandes OU rotation EXIF a baker.
     $whereDetect = "is_video=0 AND is_document=0 AND (
-        (MAX(COALESCE(disp_w,0), COALESCE(disp_h,0)) > CAST(? AS INTEGER))
+        (" . resize_too_big_sql() . ")
         OR (orientation IS NOT NULL AND orientation > 1)
     )";
     $st = $db->prepare("SELECT path, width, height FROM photo
@@ -763,7 +764,7 @@ function action_reindex_dir() {
     if ($db && function_exists('maybe_resize')) {
         $st = $db->prepare("SELECT path FROM photo
             WHERE dir=? AND is_video=0 AND is_document=0
-              AND ((MAX(COALESCE(disp_w,0), COALESCE(disp_h,0)) > CAST(? AS INTEGER))
+              AND ((" . resize_too_big_sql() . ")
                 OR (orientation IS NOT NULL AND orientation > 1))");
         $st->execute([$d, $maxH]);
         foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $rel) {
@@ -1059,7 +1060,7 @@ function action_list() {
                 $relDir = db_relpath($d) ?? ltrim(str_replace('\\', '/', $d), '/');
                 $st2 = $db2->prepare("SELECT path FROM photo
                     WHERE dir=? AND is_video=0 AND is_document=0
-                      AND ((MAX(COALESCE(disp_w,0), COALESCE(disp_h,0)) > CAST(? AS INTEGER))
+                      AND ((" . resize_too_big_sql() . ")
                         OR (orientation IS NOT NULL AND orientation > 1))");
                 $st2->execute([$relDir, $maxH]);
                 foreach ($st2->fetchAll(PDO::FETCH_COLUMN) as $rel) {
@@ -3285,12 +3286,29 @@ function exif_tiff_patch_tags(string $tiff, array $patches): string {
 // Resize $file in place if it exceeds the max dimensions, preserving aspect
 // AND preserving EXIF metadata (via PHP copy_exif_app1_php).
 // If no resize is needed, still ensures EXIF dimensions are set.
-// Redimensionne le fichier si son plus grand cote (largeur ou hauteur)
-// depasse $maxH : ce cote est ramene a $maxH, l'autre suit le ratio :
-//   - paysage 4000x3000 -> 1030x773 si maxH=1030
-//   - portrait 3000x4000 -> 773x1030
-//   - panorama 16000x3780 -> 1030x243
-//   - une photo deja assez petite (800x600) reste telle quelle
+// Reglage global resize_mode (admin.php, onglet General) :
+//   'height'  (defaut) : seule la HAUTEUR d'affichage est limitee a $maxH, la
+//              largeur suit le ratio (adapte aux grands ecrans) :
+//              4000x3000 -> 1373x1030, 3000x4000 -> 773x1030
+//   'longest' : le PLUS GRAND COTE est ramene a $maxH :
+//              4000x3000 -> 1030x773, 3000x4000 -> 773x1030
+function resize_mode() {
+    global $_global;
+    return (($_global['resize_mode'] ?? 'height') === 'longest') ? 'longest' : 'height';
+}
+
+// Condition SQL "trop grande" (table photo, dims d'affichage disp_w/disp_h),
+// a comparer a un parametre maxH. CAST obligatoire : PDO lie le parametre en
+// texte et MAX(...) n'a pas d'affinite -> la comparaison serait toujours fausse.
+function resize_too_big_sql() {
+    return resize_mode() === 'longest'
+        ? "MAX(COALESCE(disp_w,0), COALESCE(disp_h,0)) > CAST(? AS INTEGER)"
+        : "COALESCE(disp_h,0) > CAST(? AS INTEGER)";
+}
+
+// Redimensionne le fichier s'il depasse $maxH (hauteur d'affichage ou plus
+// grand cote selon resize_mode, voir ci-dessus), en conservant le ratio.
+// Une photo deja assez petite (800x600) reste telle quelle.
 // Le 2e parametre est conserve pour compat ABI ($maxW). Il n'est plus utilise.
 function maybe_resize($file, $maxH, $unused_maxW = null) {
     if (!function_exists('imagecreatetruecolor')) return;
@@ -3302,12 +3320,14 @@ function maybe_resize($file, $maxH, $unused_maxW = null) {
     $orient    = exif_orientation($file);
     $isRotated = ($orient === 5 || $orient === 6 || $orient === 7 || $orient === 8);
     $hasOrient = ($orient && $orient !== 1);  // 1 = pas de rotation a appliquer
-    // Plus grand cote : identique avant/apres rotation EXIF.
-    $longest   = max($w, $h);
+    $byLongest = (resize_mode() === 'longest');
+    // Cote mesure : plus grand cote (identique avant/apres rotation EXIF) ou
+    // hauteur d'affichage (= largeur stockee si rotation 5..8).
+    $measured  = $byLongest ? max($w, $h) : ($isRotated ? $w : $h);
 
-    // Si le plus grand cote est deja OK ET qu'il n'y a pas de rotation EXIF
-    // a "baker", on ne fait rien.
-    if ($longest <= $maxH && !$hasOrient) {
+    // Si la taille est deja OK ET qu'il n'y a pas de rotation EXIF a
+    // "baker", on ne fait rien.
+    if ($measured <= $maxH && !$hasOrient) {
         return;
     }
 
@@ -3353,12 +3373,14 @@ function maybe_resize($file, $maxH, $unused_maxW = null) {
         }
     }
 
-    // Etape 2 : redimensionne si necessaire : le plus grand cote (largeur
-    // ou hauteur) est ramene a $maxH, l'autre suit le ratio.
-    $needsResize = (max($w, $h) > $maxH);
+    // Etape 2 : redimensionne si necessaire (apres rotation pixel, $h est la
+    // hauteur d'affichage) : plus grand cote ou hauteur ramene a $maxH,
+    // l'autre suit le ratio.
+    $ref = $byLongest ? max($w, $h) : $h;
+    $needsResize = ($ref > $maxH);
     $newW = $w; $newH = $h;
     if ($needsResize) {
-        $r = $maxH / max($w, $h);
+        $r = $maxH / $ref;
         $newW = (int)round($w * $r);
         $newH = (int)round($h * $r);
     }

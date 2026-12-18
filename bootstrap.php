@@ -84,6 +84,7 @@ function default_global_config() {
         'birthdays'        => [],
         'upload_max_w'     => 1200,
         'upload_max_h'     => 1000,
+        'resize_mode'      => 'height',
     ];
 }
 
