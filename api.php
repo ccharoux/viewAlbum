@@ -2097,17 +2097,12 @@ function action_bulk_rate() {
 }
 
 function action_set_exif_date() {
-    global $_admin, $_notes, $_notes_dirty, $_global;
+    global $_admin, $_notes, $_notes_dirty;
     if (!$_admin) api_error('admin required', 403);
     $body  = read_json_body_simple();
     $files = is_array($body['files'] ?? null) ? $body['files'] : [];
     // Renommage du fichier selon la nouvelle date (case cochee cote UI).
     $doRename = !empty($body['renameFile']);
-    // Redimensionnement (case cochee cote UI) : plus grand cote ramene a
-    // upload_max_h, comme a l'upload. Utile pour les photos deposees dans
-    // albums/ par l'explorateur Windows (sans passer par l'upload).
-    $doResize = !empty($body['resize']);
-    $maxSize  = (int)($_global['upload_max_h'] ?? 1000);
     $date  = trim((string)($body['date'] ?? ''));
     $hasDate = $date !== '';
     if ($hasDate && !preg_match('/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/', $date)) {
@@ -2140,7 +2135,7 @@ function action_set_exif_date() {
     $iptcAdd    = $cleanList($body['iptcAdd']    ?? $body['iptc'] ?? []);
     $iptcRemove = $cleanList($body['iptcRemove'] ?? []);
 
-    $ok = 0; $errors = []; $exifApplied = false; $renamed = 0; $resized = 0;
+    $ok = 0; $errors = []; $exifApplied = false; $renamed = 0;
     foreach ($files as $f) {
         $f = safe_path((string)$f);
         if (!$f || !is_file($f) || !verif_droits(dirname($f))) {
@@ -2148,24 +2143,6 @@ function action_set_exif_date() {
             continue;
         }
         $changed = false;
-        // Redimensionnement AVANT les ecritures EXIF/date/renommage : maybe_resize
-        // recopie le bloc EXIF (APP1) puis remplace le fichier (le mtime change).
-        // Sans nouvelle date, on remet le mtime d'origine pour ne pas deplacer
-        // la photo dans le tri (photos sans date EXIF : la date = le mtime).
-        if ($doResize && $maxSize > 0 && is_image($f)) {
-            $oldMtime = @filemtime($f);
-            $oldSize  = @filesize($f);
-            $dimOld   = @getimagesize($f);
-            $wasBig   = $dimOld && max($dimOld[0], $dimOld[1]) > $maxSize;
-            purge_thumbs($f);
-            maybe_resize($f, $maxSize);
-            clearstatcache(true, $f);
-            if (@filesize($f) !== $oldSize || @filemtime($f) !== $oldMtime) {
-                if (!$hasDate && $oldMtime) @touch($f, $oldMtime);
-                $changed = true;
-                if ($wasBig) $resized++;
-            }
-        }
         // Mots-cles : applicable aux images (IPTC dans le JPEG) ET aux videos
         // iptc_set_keywords se charge de brancher sur le bon mecanisme selon le type.
         if (($iptcAdd || $iptcRemove) && (is_image($f) || is_video($f))) {
@@ -2269,7 +2246,6 @@ function action_set_exif_date() {
         'errors'   => $errors,
         'exiftool' => $exifApplied,
         'renamed'  => $renamed,
-        'resized'  => $resized,
     ]);
 }
 
