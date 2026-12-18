@@ -1518,41 +1518,16 @@ function date_from_filename($name) {
 }
 
 // Calcule le nouveau nom de fichier refletant une date EXIF. $exifDate au
-// format "YYYY:MM:DD HH:MM:SS". Deux cas :
-//   - Le nom contient DEJA une date reconnue -> on remplace SEULEMENT la
-//     portion date, en conservant les separateurs existants et le reste du nom
-//     (suffixe "_1", texte...). Ex: "2019-11-11 13-26-12_1.jpg" -> "2019-11-12
-//     13-26-12_1.jpg".
-//   - Aucune date dans le nom -> on remplace tout le nom par la date au format
-//     standard "YYYY-MM-DD HH-MM-SS". Ex: "IMG_1234.jpg" -> "2019-11-12
-//     13-26-12.jpg".
+// format "YYYY:MM:DD HH:MM:SS". Le nom est TOUJOURS remplace par la date au
+// format standard "YYYY-MM-DD HH-MM-SS", quel que soit l'ancien nom (seule
+// l'extension est conservee). Ex: "IMG-20261207-WA0018.jpg" -> "2026-12-08
+// 14-12-12.jpg". Les collisions (-2, -3...) sont gerees par l'appelant.
 // Renvoie le nouveau basename, ou null si $exifDate est invalide.
 function filename_with_date($name, $exifDate) {
     if (!preg_match('/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/', $exifDate, $d)) return null;
     list(, $ny, $nm, $nd, $nH, $nM, $nS) = $d;
-    $ext  = pathinfo((string)$name, PATHINFO_EXTENSION);
-    $base = pathinfo((string)$name, PATHINFO_FILENAME);
-    $dot  = ($ext !== '') ? '.' . $ext : '';
-
-    // Meme motif que date_from_filename, mais on capture les separateurs pour
-    // les preserver a la reecriture.
-    $re = '/(?<!\d)(\d{4})([-_.]?)(\d{2})([-_.]?)(\d{2})(?:([ _.TWa\-]+)(\d{2})([-:.]?)(\d{2})([-:.]?)(\d{2}))?/';
-    if (preg_match($re, $base, $m, PREG_OFFSET_CAPTURE)) {
-        $y = (int)$m[1][0];
-        if ($y >= 1900 && $y <= 2099) {
-            $start    = $m[0][1];
-            $matchLen = strlen($m[0][0]);
-            $sep1 = $m[2][0]; $sep2 = $m[4][0];
-            $rebuilt = $ny . $sep1 . $nm . $sep2 . $nd;
-            // Bloc heure present ? (groupe 7 = HH capture).
-            if (isset($m[7]) && is_array($m[7]) && $m[7][1] !== -1) {
-                $rebuilt .= $m[6][0] . $nH . $m[8][0] . $nM . $m[10][0] . $nS;
-            }
-            $newBase = substr($base, 0, $start) . $rebuilt . substr($base, $start + $matchLen);
-            return $newBase . $dot;
-        }
-    }
-    // Pas de date dans le nom : nom entierement remplace par la date standard.
+    $ext = pathinfo((string)$name, PATHINFO_EXTENSION);
+    $dot = ($ext !== '') ? '.' . $ext : '';
     return sprintf('%s-%s-%s %s-%s-%s', $ny, $nm, $nd, $nH, $nM, $nS) . $dot;
 }
 
