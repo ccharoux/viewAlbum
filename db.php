@@ -1302,6 +1302,9 @@ function db_filter_sql(?array $filter): array {
         // byUpdate : photos ajoutees OU modifiees dans la periode (une photo
         // neuve a updated = added).
     }
+    if (!empty($filter['noGps'])) {
+        $where[] = '(p.lat IS NULL OR p.lng IS NULL)';
+    }
     if (!empty($filter['kw']) && is_array($filter['kw'])) {
         $kwList = array_values($filter['kw']);
         $place = implode(',', array_fill(0, count($kwList), '?'));

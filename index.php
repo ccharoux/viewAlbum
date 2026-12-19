@@ -236,6 +236,9 @@ header('Content-Type: text/html; charset=iso-8859-1');
   <div class="filter-row filter-no-date">
     <label class="check"><input type="checkbox" id="filter-no-date"> Photos sans date EXIF uniquement</label>
   </div>
+  <div class="filter-row filter-no-gps">
+    <label class="check"><input type="checkbox" id="filter-no-gps"> Fichiers sans localisation uniquement</label>
+  </div>
   <fieldset class="filter-types" id="filter-types-box" hidden>
     <legend>Types de fichiers</legend>
     <label class="check"><input type="checkbox" id="filter-type-img"  checked> Images</label>

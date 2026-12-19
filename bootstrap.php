@@ -2204,6 +2204,10 @@ function filter_match_file($file, $filter) {
             if ($ts > (int)$filter['dateTo']) return false;
         }
     }
+    if (!empty($filter['noGps'])) {
+        list($la, $lo) = function_exists('db_extract_gps') ? db_extract_gps($file) : [null, null];
+        if ($la !== null && $lo !== null) return false;
+    }
     if (!empty($filter['kw']) && is_array($filter['kw'])) {
         $kw   = iptc_kw_cached($file);
         $mode = ($filter['kwMode'] ?? 'or') === 'and' ? 'and' : 'or';

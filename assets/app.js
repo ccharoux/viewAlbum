@@ -32,6 +32,7 @@ const filterState = {
   dateFrom: '',  // 'YYYY-MM-DD'
   dateTo: '',
   noDate: false,
+  noGps: false,   // fichiers sans coordonnees GPS uniquement
   // Du/Au portent sur la date d'ajout dans la base (repli mtime) au lieu de
   // la date EXIF : sert a lister les photos ajoutees recemment.
   // N'inclut que les photos modifiees apres leur ajout dans la base
@@ -117,6 +118,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('#filter-no-date').addEventListener('change', (e) => {
     filterState.noDate = e.target.checked;
     syncFilterDateState();
+    applyFilter();
+  });
+  $('#filter-no-gps').addEventListener('change', (e) => {
+    filterState.noGps = e.target.checked;
     applyFilter();
   });
   $('#filter-by-update').addEventListener('change', (e) => {
@@ -2488,7 +2493,7 @@ function filterIsActive() {
   // Types : actif si AU MOINS UN type est decoche (pas le defaut "tout coche").
   const typesActive = !(filterState.typeImg && filterState.typeAnim && filterState.typeVid && filterState.typeDoc);
   const noteActive  = !!(info && info.note_min && info.note_min > 0);
-  return !!(filterState.dateFrom || filterState.dateTo || filterState.noDate || byUpdateActive() || filterState.kw.size || typesActive || noteActive);
+  return !!(filterState.dateFrom || filterState.dateTo || filterState.noDate || filterState.noGps || byUpdateActive() || filterState.kw.size || typesActive || noteActive);
 }
 
 // "Filtrer sur la date de mise a jour" filtre a lui seul (photos modifiees
@@ -2503,7 +2508,7 @@ function byUpdateActive() {
 // de l'album (navigation dans la famille).
 function shareFilterIsActive() {
   const typesActive = !(filterState.typeImg && filterState.typeAnim && filterState.typeVid && filterState.typeDoc);
-  return !!(filterState.dateFrom || filterState.dateTo || filterState.noDate || byUpdateActive() || filterState.kw.size || typesActive);
+  return !!(filterState.dateFrom || filterState.dateTo || filterState.noDate || filterState.noGps || byUpdateActive() || filterState.kw.size || typesActive);
 }
 
 // Met a jour le visuel "filtre actif" (or sur l'icone) sans rerendre la grille.
@@ -2782,6 +2787,7 @@ function clearFilter() {
   filterState.dateFrom = '';
   filterState.dateTo = '';
   filterState.noDate = false;
+  filterState.noGps = false;
   filterState.byUpdate = false;
   _datesBeforeByUpdate = null;
   filterState.kw.clear();
@@ -2792,6 +2798,7 @@ function clearFilter() {
   $('#filter-date-from').value = '';
   $('#filter-date-to').value = '';
   $('#filter-no-date').checked = false;
+  $('#filter-no-gps').checked = false;
   $('#filter-by-update').checked = false;
   $('#filter-type-img').checked  = true;
   $('#filter-type-anim').checked = true;
@@ -2818,6 +2825,8 @@ function clearFilter() {
 }
 
 function itemMatchesFilter(it) {
+  // Sans localisation : pas de lat/lng.
+  if (filterState.noGps && typeof it.lat === 'number' && typeof it.lng === 'number') return false;
   // Date EXIF: on dispose de it.ts (timestamp UNIX) si dispo.
   if (filterState.noDate) {
     if (it.ts) return false;
@@ -2942,6 +2951,7 @@ async function runSearchNow() {
   if (filterState.dateFrom) params.dateFrom = filterState.dateFrom;
   if (filterState.dateTo)   params.dateTo   = filterState.dateTo;
   if (filterState.noDate)   params.noDate   = '1';
+  if (filterState.noGps)    params.noGps    = '1';
   if (filterState.byUpdate) params.byUpdate = '1';
   if (!(filterState.typeImg && filterState.typeAnim && filterState.typeVid && filterState.typeDoc)) {
     const t = [];
@@ -2984,6 +2994,7 @@ async function refreshTreeWithFilter() {
     if (filterState.dateFrom) params.dateFrom = filterState.dateFrom;
     if (filterState.dateTo)   params.dateTo   = filterState.dateTo;
     if (filterState.noDate)   params.noDate   = '1';
+    if (filterState.noGps)    params.noGps    = '1';
     if (filterState.byUpdate) params.byUpdate = '1';
     if (filterState.kw.size) {
       params.kw = [...filterState.kw].join(',');

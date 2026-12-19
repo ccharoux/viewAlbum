@@ -630,6 +630,9 @@ function action_search_kw() {
         if ($dateTo)   { $sql .= " AND p.ts <= ?"; $params[] = strtotime($dateTo   . ' 23:59:59'); }
     }
 
+    // Sans localisation.
+    if (!empty($_GET['noGps'])) $sql .= " AND (p.lat IS NULL OR p.lng IS NULL)";
+
     // Filtre types.
     $typesRaw = $_GET['types'] ?? '';
     if ($typesRaw !== '') {
@@ -929,6 +932,7 @@ function parse_filter_from_query() {
         if ($t) { $f['dateTo'] = $t; $hasAny = true; }
     }
     if (!empty($_GET['noDate'])) { $f['noDate'] = true; $hasAny = true; }
+    if (!empty($_GET['noGps']))  { $f['noGps']  = true; $hasAny = true; }
     if (!empty($_GET['kw'])) {
         $f['kw'] = array_values(array_filter(array_map('trim', explode(',', (string)$_GET['kw']))));
         if (count($f['kw'])) $hasAny = true;
@@ -1460,7 +1464,7 @@ function action_frise() {
 
         $sens = get_opt('sort', 'ASC');
         $orderTs = ($sens === 'DESC') ? 'DESC' : 'ASC';
-        $sql = "SELECT path, name, note, mtime, size, width, height, ts, exif_date, is_video, is_animated, is_document, duration, codec
+        $sql = "SELECT path, name, note, mtime, size, width, height, ts, exif_date, lat, lng, is_video, is_animated, is_document, duration, codec
                 FROM photo p
                 WHERE note >= ?";
         $params = [$effMin];
@@ -1513,6 +1517,10 @@ function action_frise() {
                 'h'  => $r['height'] !== null ? (int)$r['height'] : 0,
                 'ts' => $r['ts'] !== null ? (int)$r['ts'] : 0,
             ];
+            if ($r['lat'] !== null && $r['lng'] !== null) {
+                $entry['lat'] = (float)$r['lat'];
+                $entry['lng'] = (float)$r['lng'];
+            }
             if ((int)$r['is_animated']) $entry['anim'] = 1;
             if ((int)$r['is_document']) $entry['doc']  = 1;
             if ((int)$r['is_video']) {
