@@ -918,6 +918,23 @@ async function bulkDelete() {
 // =============================================================================
 
 let _geoMap = null, _geoMarker = null, _geoPicked = null;
+// Items hors dossier courant (geoloc recursive) pour retrouver lat/lng.
+let _geoExtraItems = null;
+
+// Vignette d'une photo deja localisee, posee a sa position sur la mini-carte.
+function addGeoPhotoMarker(it) {
+  const icon = L.divIcon({
+    className: 'geo-photo-icon',
+    html: '<img src="' + thumbUrl(it.f, 120) + '" alt="">',
+    iconSize: [52, 52],
+    iconAnchor: [26, 52],
+  });
+  const m = L.marker([it.lat, it.lng], { icon, zIndexOffset: -100 })
+    .bindTooltip((it.n || it.f.split('/').pop()).replace(/</g, '&lt;'), { direction: 'top', offset: [0, -52] })
+    .addTo(_geoMap);
+  m.on('click', () => setGeoMarker(it.lat, it.lng));
+  return m;
+}
 
 async function openGeolocateDlg() {
   if (!selected.size) return;
@@ -946,18 +963,35 @@ async function openGeolocateDlg() {
     attribution: '&copy; OpenStreetMap',
   }).addTo(_geoMap);
 
-  // Center initial : si une des photos selectionnees a deja un GPS, on s'y
-  // place ; sinon, view monde.
-  let center = null;
+  // Photos deja localisees parmi la selection : on affiche leur vignette a
+  // leur position. Un clic sur une vignette reprend sa position pour le
+  // repere. Si aucune photo n'est localisee : comportement d'origine.
+  const byPath = new Map();
+  for (const it of (_geoExtraItems || [])) byPath.set(it.f, it);
+  for (const it of currentItems) byPath.set(it.f, it);
+  const located = [];
   for (const f of selected) {
-    const it = currentItems.find(x => x.f === f);
-    if (it && typeof it.lat === 'number' && typeof it.lng === 'number') {
-      center = [it.lat, it.lng]; break;
-    }
+    const it = byPath.get(f);
+    if (it && typeof it.lat === 'number' && typeof it.lng === 'number') located.push(it);
   }
-  if (center) {
-    _geoMap.setView(center, 14);
-    setGeoMarker(center[0], center[1]);
+  _geoExtraItems = null;
+
+  if (located.length) {
+    const photoMarkers = located.map(it => addGeoPhotoMarker(it));
+    if (located.length === 1) {
+      _geoMap.setView([located[0].lat, located[0].lng], 14);
+    } else {
+      _geoMap.fitBounds(L.featureGroup(photoMarkers).getBounds().pad(0.2), { maxZoom: 16 });
+    }
+    // Repere pre-pose seulement si toutes les photos localisees sont au meme
+    // endroit (evite d'ecraser par megarde des positions differentes).
+    const same = located.every(it => it.lat === located[0].lat && it.lng === located[0].lng);
+    if (same) {
+      setGeoMarker(located[0].lat, located[0].lng);
+    } else {
+      $('#geolocate-coords').textContent = located.length
+        + ' photo(s) d\xE9j\xE0 localis\xE9e(s) : cliquez sur une vignette pour reprendre sa position, ou sur la carte.';
+    }
   } else {
     _geoMap.setView([46.5, 2.3], 5);  // France par defaut
   }
@@ -1759,6 +1793,7 @@ async function geolocateDirRecursive() {
     // Remplace la selection courante par les photos recursives.
     selected.clear();
     photos.forEach(p => selected.add(p.f));
+    _geoExtraItems = photos;
     updateToolbarCounts();
     refreshTileSelection();
     // Ouvre le modal de geoloc (le meme que pour une selection manuelle).

@@ -991,6 +991,14 @@ body.edit-mode .grid .tile .new-dot { top: 6px; left: 34px; }
 .leaflet-marker-icon.map-pin-selected {
   filter: hue-rotate(120deg) saturate(2) drop-shadow(0 0 4px var(--accent));
 }
+/* Geolocaliser : vignette d'une photo deja localisee sur la mini-carte */
+.geo-photo-icon { background: transparent; border: 0; }
+.geo-photo-icon img {
+  width: 48px; height: 48px; object-fit: cover; display: block;
+  border: 2px solid #fff; border-radius: 4px; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,.6);
+}
+.geo-photo-icon:hover img { border-color: var(--accent); }
 /* Cluster styling (Leaflet markercluster) */
 .map-canvas .leaflet-container { background: #1a1a1d; }
 .map-popup-thumb {

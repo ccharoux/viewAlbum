@@ -304,7 +304,7 @@ $v = htmlspecialchars($VA_VERSION, ENT_QUOTES, 'UTF-8');
     <div class="card admin"><div class="top"><span class="badge"><i class="fa-solid fa-trash"></i></span><h3>Supprimer</h3></div>
       <p>Supprime les photos s&eacute;lectionn&eacute;es (confirmation demand&eacute;e).</p></div>
     <div class="card admin"><div class="top"><span class="badge"><i class="fa-solid fa-location-dot"></i></span><h3>G&eacute;olocaliser</h3></div>
-      <p>Place sur la carte les photos s&eacute;lectionn&eacute;es. Le bouton <i class="fa-solid fa-location-dot"></i><sup>*</sup> &agrave; droite le fait pour <em>tout le dossier</em> d'un coup.</p></div>
+      <p>Place sur la carte les photos s&eacute;lectionn&eacute;es. Celles qui sont d&eacute;j&agrave; localis&eacute;es apparaissent en vignette &agrave; leur position&nbsp;; un clic sur une vignette reprend sa position. Le bouton <i class="fa-solid fa-location-dot"></i><sup>*</sup> &agrave; droite le fait pour <em>tout le dossier</em> d'un coup.</p></div>
     <div class="card admin"><div class="top"><span class="badge"><i class="fa-solid fa-image"></i></span><h3>Couverture</h3></div>
       <p>Choisit la photo s&eacute;lectionn&eacute;e comme image du dossier, en t&eacute;l&eacute;verse une perso <i class="fa-solid fa-cloud-arrow-up"></i>, ou retire la couverture.</p></div>
     <div class="card admin"><div class="top"><span class="badge"><i class="fa-solid fa-folder-plus"></i></span><h3>Nouveau sous-dossier</h3></div>
